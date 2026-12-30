@@ -1,0 +1,43 @@
+//! The use cases of teigdeig's control, authoring and publication.
+//!
+//! This crate is written against [`ports`]: traits for a SQL database, for
+//! the bucket of published releases, for the clock and for randomness. It
+//! does not know what is behind them. In a Worker they are D1 and R2; in the
+//! tests they are SQLite and a bucket in memory that can be made to fail at
+//! any step (decision record 0013).
+//!
+//! | Module | What it holds |
+//! |---|---|
+//! | [`ports`] | The traits that the platform implements |
+//! | [`error`] | What a use case can fail with |
+//! | [`statements`] | Every SQL statement of the system, in one catalogue |
+//! | [`list`] | Lists that say whether they are complete |
+//! | [`registry`] | Reading and writing the registry |
+//! | [`tenant_data`] | Reading and writing the data of one tenant |
+//! | [`control`] | Use cases: principals, tenants, members, hostnames |
+//! | [`authoring`] | Use cases: entries and revisions |
+//! | [`publishing`] | Use cases: publications and releases |
+//!
+//! # What code outside this crate cannot do
+//!
+//! The use cases are the only way to the stores, and the types hold other
+//! code to that. Nothing outside this crate can
+//!
+//! - make a [`ports::Statement`], and so run SQL of its own or bind a tenant
+//!   of its own choice;
+//! - make a [`ports::UseCaseKey`], and so take a store out of the ports;
+//! - make a [`tenant_data::TenantSession`], which is what opens the data of
+//!   a tenant, in any way but [`control::open_session`].
+//!
+//! Each of the three types shows the attempt in its documentation, as code
+//! that does not compile; the tests of this crate keep it that way.
+
+pub mod authoring;
+pub mod control;
+pub mod error;
+pub mod list;
+pub mod ports;
+pub mod publishing;
+pub mod registry;
+pub mod statements;
+pub mod tenant_data;
