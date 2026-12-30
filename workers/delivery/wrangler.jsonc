@@ -1,0 +1,16 @@
+// The public Worker of teigdeig.
+//
+// Its only binding is the bucket of published releases, and it stays the
+// only one: the policy gate reads this file. It has no variables, no
+// secrets, no database and no cache setting (decision records 0005, 0007).
+//
+// Version 0.1.0 is not meant to be deployed. The local runtime reads the
+// bindings from this file; see tools/serve.mjs.
+{
+  "name": "teigdeig-delivery",
+  "main": "build/index.js",
+  "compatibility_date": "2026-12-01",
+  "r2_buckets": [
+    { "binding": "PUBLISHED", "bucket_name": "teigdeig-published" }
+  ]
+}

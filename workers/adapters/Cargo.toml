@@ -1,0 +1,18 @@
+[package]
+name = "teigdeig-worker-adapters"
+description = "The ports of teigdeig's use cases on the Workers runtime: SQL on D1, the bucket on R2."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+teigdeig-app.workspace = true
+teigdeig-core.workspace = true
+worker.workspace = true
+
+[lints]
+workspace = true

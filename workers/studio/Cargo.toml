@@ -1,0 +1,23 @@
+[package]
+name = "teigdeig-worker-studio"
+description = "The authenticated Worker of teigdeig."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+teigdeig-api.workspace = true
+teigdeig-app.workspace = true
+teigdeig-core.workspace = true
+teigdeig-worker-adapters.workspace = true
+worker.workspace = true
+
+[lints]
+workspace = true

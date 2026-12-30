@@ -1,0 +1,24 @@
+[package]
+name = "teigdeig-worker-probe"
+description = "No part of teigdeig's product: a Worker that tries the adapters in the local runtime. Never deployed."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+serde_json.workspace = true
+teigdeig-app.workspace = true
+teigdeig-core.workspace = true
+teigdeig-port-contracts.workspace = true
+teigdeig-worker-adapters.workspace = true
+worker.workspace = true
+
+[lints]
+workspace = true

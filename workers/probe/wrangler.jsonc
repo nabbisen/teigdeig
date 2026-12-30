@@ -1,0 +1,26 @@
+// The probe of teigdeig: no part of the product, and never deployed.
+//
+// It runs the adapters of the Workers (workers/adapters) in the local
+// runtime, on a database and a bucket of its own, and reports whether they
+// keep the contracts of their ports. The `e2e` gate reads the report.
+//
+// It answers only where it is told that the environment is one for
+// development. This file does not say so, and the identifier of the
+// database is a placeholder: a deployment of it answers nothing. The local
+// runtime reads the bindings from this file and says the rest itself; see
+// tools/serve.mjs.
+{
+  "name": "teigdeig-probe",
+  "main": "build/index.js",
+  "compatibility_date": "2026-12-01",
+  "d1_databases": [
+    {
+      "binding": "PROBE_DATABASE",
+      "database_name": "teigdeig-probe",
+      "database_id": "00000000-0000-0000-0000-000000000000"
+    }
+  ],
+  "r2_buckets": [
+    { "binding": "PROBE_BUCKET", "bucket_name": "teigdeig-probe" }
+  ]
+}

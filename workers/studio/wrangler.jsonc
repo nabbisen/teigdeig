@@ -1,0 +1,34 @@
+// The authenticated Worker of teigdeig.
+//
+// It holds the registry, the data of tenants and the bucket of published
+// releases (decision records 0005, 0009).
+//
+// Version 0.1.0 is not meant to be deployed: it has a sign-in for
+// development only (decision record 0014). This file therefore declares
+// no environment, no hostname of the studio and no key, and the
+// identifiers of the databases are placeholders: a deployment of it
+// refuses every request. The local runtime reads the bindings from this
+// file and gives the variables of a development environment itself; see
+// tools/serve.mjs.
+{
+  "name": "teigdeig-studio",
+  "main": "build/index.js",
+  "compatibility_date": "2026-12-01",
+  "d1_databases": [
+    {
+      "binding": "REGISTRY",
+      "database_name": "teigdeig-registry",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "../../migrations/registry"
+    },
+    {
+      "binding": "TENANT_DATA",
+      "database_name": "teigdeig-tenant-data",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "../../migrations/tenant-data"
+    }
+  ],
+  "r2_buckets": [
+    { "binding": "PUBLISHED", "bucket_name": "teigdeig-published" }
+  ]
+}
