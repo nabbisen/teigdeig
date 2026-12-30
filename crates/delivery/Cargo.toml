@@ -1,0 +1,16 @@
+[package]
+name = "teigdeig-delivery"
+description = "The public path of teigdeig: from a request and the bucket's small objects to an answer."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+teigdeig-core.workspace = true
+
+[lints]
+workspace = true
