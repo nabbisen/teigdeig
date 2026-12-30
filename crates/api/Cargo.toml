@@ -1,0 +1,19 @@
+[package]
+name = "teigdeig-api"
+description = "The HTTP interface of teigdeig's studio: routes, JSON, problem details, sign-in."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+teigdeig-app.workspace = true
+teigdeig-core.workspace = true
+
+[lints]
+workspace = true
