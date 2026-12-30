@@ -22,3 +22,13 @@ rustc-ice-*.txt
 #  and can be added to the global gitignore or merged into this file.  For a more nuclear
 #  option (not recommended) you can uncomment the following to ignore the entire idea folder.
 #.idea/
+
+# Pinned tools of the working copy, installed by `tools/dev.py setup`
+/.tools/
+node_modules/
+
+# Output of the build of the Workers and of the book
+/workers/*/build/
+/docs/book/
+.wrangler/
+__pycache__/

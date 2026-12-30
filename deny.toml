@@ -1,0 +1,54 @@
+# What the dependencies of teigdeig must satisfy. Checked by the `deny`
+# gate (`python3 tools/gate.py deny`) with cargo-deny.
+#
+# No target is named, so the dependencies of every platform are checked,
+# not only the ones of the platform that runs the check.
+
+[graph]
+all-features = true
+
+[advisories]
+version = 2
+# A version that its authors took back is not used.
+yanked = "deny"
+# An advisory is ignored only with a reason and a way out, written here.
+ignore = [
+    # `chrono` has no maintainer any more. It is not a vulnerability. The
+    # crate comes with `worker`, the runtime's own crate, and teigdeig calls
+    # nothing of it: time is `teigdeig_core::time`. The way out is a version
+    # of `worker` without it; until then this line is looked at whenever
+    # `worker` is updated, and removed at once if a vulnerability is found.
+    { id = "RUSTSEC-2026-0543", reason = "comes with the worker crate; unused by teigdeig; not a vulnerability" },
+]
+
+[licenses]
+version = 2
+# Licences that go together with Apache-2.0 and ask for nothing that the
+# NOTICE file and the licence texts do not already give. A licence that is
+# not here is a decision, not an addition.
+allow = [
+    "Apache-2.0",
+    "MIT",
+    # The router inside the `worker` crate.
+    "BSD-3-Clause",
+    # The Unicode tables inside the crates that read addresses and names.
+    "Unicode-3.0",
+    # A hashing crate.
+    "Zlib",
+]
+confidence-threshold = 0.93
+
+[bans]
+# Two versions of one crate are noticed, not refused: the runtime's own
+# dependencies decide that, and the size budget of the Workers bounds it.
+multiple-versions = "warn"
+# A dependency names the versions that it accepts.
+wildcards = "deny"
+allow-wildcard-paths = true
+
+[sources]
+# Crates come from crates.io and from nowhere else.
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []

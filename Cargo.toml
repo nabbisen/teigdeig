@@ -1,0 +1,59 @@
+[workspace]
+resolver = "3"
+members = ["crates/*", "workers/*"]
+# The Workers build for WebAssembly only; `tools/gate.py` builds and lints them
+# for that target. Everything else is built and tested natively.
+default-members = ["crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.91"
+license = "Apache-2.0"
+authors = ["nabbisen"]
+repository = "https://github.com/nabbisen/teigdeig"
+publish = false
+
+[workspace.dependencies]
+teigdeig-api = { path = "crates/api" }
+teigdeig-app = { path = "crates/app" }
+teigdeig-core = { path = "crates/core" }
+teigdeig-delivery = { path = "crates/delivery" }
+teigdeig-port-contracts = { path = "crates/port-contracts" }
+teigdeig-worker-adapters = { path = "workers/adapters" }
+
+rusqlite = { version = "0.44.0", features = ["bundled"] }
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+sha2 = "0.11.3"
+worker = { version = "0.10.0", features = ["d1"] }
+
+# The lints are errors, not warnings, and product code switches none of them
+# off. `clippy.toml` relaxes the ones about panicking inside tests.
+[workspace.lints.rust]
+unsafe_code = "forbid"
+unused_must_use = "deny"
+rust_2018_idioms = { level = "deny", priority = -1 }
+
+[workspace.lints.clippy]
+all = { level = "deny", priority = -1 }
+allow_attributes = "deny"
+dbg_macro = "deny"
+expect_used = "deny"
+indexing_slicing = "deny"
+panic = "deny"
+print_stderr = "deny"
+print_stdout = "deny"
+string_slice = "deny"
+todo = "deny"
+unimplemented = "deny"
+unreachable = "deny"
+unwrap_used = "deny"
+
+# Sizes matter on Workers: a smaller module starts faster and stays far from
+# the platform's limit. `strip` is left alone on purpose: `worker-build`
+# needs the names that it removes.
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
