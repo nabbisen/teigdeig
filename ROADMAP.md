@@ -10,10 +10,10 @@ authorization.**
 
 ## Where the project stands
 
-**0.1.0, the foundation, is built and is a candidate for release.** It
-waits for the owner's review and approval. Its RFC is
-`rfcs/accepted/001-foundation-and-walking-skeleton.md`, with the evidence
-for each of its criteria.
+**0.1.0, the foundation, is released.** The owner reviewed it and approved
+the release on 2026-12-31. Its RFC is
+`rfcs/done/001-foundation-and-walking-skeleton.md`, with the evidence for
+each of its criteria.
 
 Version 0.1.0 must not be deployed: it has a sign-in for development only.
 
@@ -21,7 +21,7 @@ Version 0.1.0 must not be deployed: it has a sign-in for development only.
 
 | Version | Milestone | In one sentence | State |
 |---|---|---|---|
-| 0.1.0 | Foundation | One thin path through every layer, real at each step | Candidate |
+| 0.1.0 | Foundation | One thin path through every layer, real at each step | Released |
 | 0.2.0 | The studio's first pages | A person does in a browser what today only a program can | Proposed |
 | 0.3.0 | Evidence on the real platform | Beliefs about the platform are replaced by measurements | Proposed |
 | 0.4.0 | Identity and membership | Real people sign in, are invited, and can be removed | Proposed |
@@ -213,7 +213,6 @@ of an export — is decided by the owner beforehand.
 
 ## What waits for the owner
 
-1. The review of the foundation and the approval of the release of 0.1.0.
-2. The authorization of this roadmap and of milestone 0.2.0.
-3. The decisions that the next milestones need first: D-02 and D-13 for
-   0.2.0; D-06 for 0.3.0; D-11 for the release of 0.1.0.
+1. The authorization of this roadmap and of milestone 0.2.0.
+2. The decisions that the next milestones need first: D-02 and D-13 for
+   0.2.0; D-06 for 0.3.0.

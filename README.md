@@ -19,7 +19,7 @@ many different things. Every tenant is a parcel of its own, and every
 parcel's content is shaped from the same shared foundation, then baked
 into something distinct.
 
-> **The project is at its first milestone, 0.1.0: the foundation.** It is
+> **The project has made its first release, 0.1.0: the foundation.** It is
 > a walking skeleton that runs on your own machine. It has a sign-in for
 > development only and **must not be deployed**.
 

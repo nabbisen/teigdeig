@@ -10,10 +10,11 @@ front.
 
 Nothing yet.
 
-## 0.1.0 — not yet released
+## 0.1.0 — 2026-12-31
 
-*The foundation.* This version is a candidate: it is on `main`, and it
-becomes a release when the owner approves it.
+*The foundation.* The first release: one thin path through the whole
+architecture, and everything that later work stands on. It is a record of
+a state, not something to use.
 
 It runs on a developer's machine only. **It must not be deployed**: its
 only sign-in is one for development, which proves nothing about who is

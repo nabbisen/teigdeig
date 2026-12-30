@@ -1,6 +1,6 @@
 # Handoff for RFC 001 — Foundation and walking skeleton
 
-**RFC.** [RFC 001](../../accepted/001-foundation-and-walking-skeleton.md)
+**RFC.** [RFC 001](../../done/001-foundation-and-walking-skeleton.md)
 
 The foundation was built by the architect. What it hands over to the
 development team is not work to implement but something to **read, run

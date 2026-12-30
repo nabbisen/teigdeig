@@ -23,22 +23,20 @@ whose design cannot be finished without the answer.
 | D-03 | Roles, and the steps before publication | *Identity and membership* | Keep few roles on stable permissions; no step of review at first |
 | D-04 | How people sign in | *Identity and membership* | No passwords of our own; an RFC compares the rest |
 | D-05 | Which kinds of hostname | *Hostnames and delivery* | A name under the platform's domain for everybody, and a subdomain of the tenant's own |
-| D-06 | The platform's own domain, and an account that is not production | *Evidence on the real platform* | A separate account, reached only from continuous integration |
+| D-06 | The platform's own domain, and an account that is not production | *Evidence on the real platform* | A separate account, reached only from continuous integration. Which plan it needs is being examined again |
 | D-07 | The commercial model | *Operations* | Build limits as a mechanism of their own; decide plans later, as data |
 | D-08 | Contributions from outside | The first contribution | Decide before inviting any |
 | D-09 | What the site of a suspended tenant shows | *Hostnames and delivery* | It depends on the reason: taken down at once for security, never silently for money |
 | D-10 | Where the data of a tenant lives | The first real tenant | Decide by an RFC with measurements |
-| D-11 | Licences that dependencies may have | The release of 0.1.0 | Confirm the list of five |
 | D-12 | Which laws apply, and where data may be | *Identity and membership* | Name the first jurisdictions; until then keep no personal data beyond a name |
 | D-13 | The level of accessibility | *The studio's first pages* | WCAG 2.2, level AA |
 | D-14 | Promises of availability and support | The first paying tenant | None before measurements exist |
 | D-15 | One site for a tenant, or several | *Content model and workflow* | One, unless D-01 says otherwise |
 | D-16 | How soon a publication must be seen everywhere | *Hostnames and delivery* | Within a stated, short time; at once for an emergency withdrawal |
 
-Three things wait for the owner's word that are not questions but
+Two things wait for the owner's word that are not questions but
 proposals: [the schedule and the versions](../adr/0017-schedule-and-versions.md),
-[the roadmap](../project/roadmap.md) with its milestones, and the release
-of 0.1.0.
+and [the roadmap](../project/roadmap.md) with its milestones.
 
 ## D-01 — The first customer, and what the public gets
 
@@ -164,11 +162,20 @@ tried?
 page](../design/validation.md) under "not validated" waits for an account.
 So does every number about speed and cost.
 
-**Recommendation.** An account that is used for nothing else, with the
-smallest paid plan and a limit on spending. Deployments to it happen only
-from continuous integration, on a manual start, with a token that can do
-nothing outside that account. Nobody deploys from a desk, and no agent of
-the project holds a credential. A domain bought for this purpose.
+**Recommendation.** An account that is used for nothing else. Deployments
+to it happen only from continuous integration, on a manual start, with a
+token that can do nothing outside that account. Nobody deploys from a
+desk, and no agent of the project holds a credential.
+
+**Which plan.** The architect first recommended the platform's smallest
+paid plan, on the ground that the studio needs it. The owner does not
+want the project to rest on paid operation, and asked whether it must.
+The ground did not hold as it was stated
+([validation](../design/validation.md#read-in-the-documentation)): the
+calls of a publication fit the free plan, and its processor time has not
+been measured. What the platform asks money or a method of payment for,
+part by part, is being examined, and the recommendation follows from
+that.
 
 ## D-07 — The commercial model
 
@@ -239,21 +246,6 @@ or moved.
 platform, before the first real tenant exists. The record expects the
 Durable Object for each tenant to be the answer, and says what would
 change that.
-
-## D-11 — Licences that dependencies may have
-
-**The question.** Which licences may the code that teigdeig depends on
-have?
-
-**What is built.** The `deny` gate allows Apache-2.0, MIT, BSD-3-Clause,
-Unicode-3.0 and Zlib. The first two cover almost everything.
-BSD-3-Clause and Zlib were each needed for one crate, and Unicode-3.0 for
-the tables of Unicode that several crates carry. All five are permissive
-and compatible with the project's own licence. One dependency that is
-reported as unmaintained is accepted with a written reason.
-
-**Recommendation.** Confirm the list. A notice of third-party licences is
-to be added before anything is distributed in built form.
 
 ## D-12 — Which laws apply, and where data may be
 
@@ -327,7 +319,17 @@ number is never given to another decision.
 
 ## Decided
 
-*Nothing from this list yet.*
+| # | Decision | The owner's answer | When | Where it lives now |
+|---|---|---|---|---|
+| D-11 | Licences that dependencies may have | The five that the `deny` gate allows: Apache-2.0, MIT, BSD-3-Clause, Unicode-3.0 and Zlib. Another licence needs the owner's word | 2026-12-31, with the release of 0.1.0 | `deny.toml`; [how the project works](../project/process.md#what-needs-whose-word) |
+
+**About D-11.** The first two licences cover almost everything.
+BSD-3-Clause and Zlib were each needed for one crate, and Unicode-3.0 for
+the tables of Unicode that several crates carry. All five are permissive
+and compatible with the project's own licence, Apache-2.0. One dependency
+that is reported as unmaintained is accepted with a written reason in
+`deny.toml`. Still to do: a notice of third-party licences, before
+anything is distributed in built form.
 
 What the architect decided — the language, the shape of the system, how a
 release is made and served — is in [the decision records](../adr/index.md),

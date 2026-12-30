@@ -13,7 +13,7 @@ something distinct.
 
 ## Where the project is
 
-The project is at its first milestone, **0.1.0, the foundation**. It is a
+The project has made its first release, **0.1.0, the foundation**. It is a
 walking skeleton: one thin path through every layer, real at each step.
 
 What works today, on your own machine:

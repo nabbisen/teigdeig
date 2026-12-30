@@ -1,6 +1,6 @@
 # RFC 001 — Foundation and walking skeleton
 
-**Status.** Accepted
+**Status.** Implemented (0.1.0)
 **Tracks.** Milestone 0.1.0. The requirements with the state *Built* on
 the requirement pages of the book (`docs/src/requirements/`).
 **Touches.** Everything: the repository starts here.
@@ -150,7 +150,7 @@ for the development team, which is a reading and not a change:
 
 ## Evidence
 
-What was run, on the candidate as it is on `main`. Every figure is printed
+What was run, on the candidate as it was on `main` before the release. Every figure is printed
 again by the command that is named with it.
 
 ### By criterion
@@ -164,7 +164,7 @@ again by the command that is named with it.
 | 5 | All eight gates pass | On the architect's machine: every gate holds. 236 tests and three examples that must not compile; the checks of the `policy` gate were tried on 113 cases of their own. In continuous integration: the same, see *Continuous integration* below |
 | 6 | The documentation is written, and the book builds | `python3 tools/gate.py docs`: the book builds, every link leads to a page and to a heading, and the API documentation builds without a warning. The requirements have a state each; sixteen decisions are listed as open |
 | 7 | The foundation was reviewed for security | Below. The threat model is `docs/src/design/security.md` |
-| 8 | The owner has reviewed and approved | Open |
+| 8 | The owner has reviewed and approved | The owner reviewed the readiness report and approved the release on 2026-12-31, as "the foundation, not for deployment", together with the list of licences that dependencies may have (D-11) |
 
 ### The review
 

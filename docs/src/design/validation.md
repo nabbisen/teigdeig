@@ -16,6 +16,12 @@ relied on for real tenants, the number is checked again.
 
 Cloudflare's documentation, read on 2026-12-30 and 2026-12-31.
 
+An earlier state of this page said that the studio needs the platform's
+paid plan. That was a conclusion without evidence, and its first half was
+wrong: the limit of 50 is for calls to addresses elsewhere, of which the
+studio makes none. The rows about calls and about processor time below
+say what the documentation says and what is not known.
+
 | Fact | Where | Used by |
 |---|---|---|
 | A Worker has 128 MB of memory for each isolate, a bundle of at most 64 MiB, and one second to start | Workers: Limits | [0003](../adr/0003-rust-on-cloudflare-workers.md), streaming in [delivery](delivery.md) |
@@ -24,8 +30,8 @@ Cloudflare's documentation, read on 2026-12-30 and 2026-12-31.
 | A D1 database holds at most 10 GB on the paid plan (500 MB on the free one) and handles one query at a time | D1: Limits | [0008](../adr/0008-tenant-data-and-its-placement.md) |
 | A D1 `batch()` is one transaction: all of its statements take effect or none | D1: Workers Binding API | Every change of more than one row |
 | A statement for D1 has at most 100 bound values and 100,000 bytes of text; a text, and a row, has at most 2,000,000 bytes; a query, and a whole batch, may take 30 seconds | D1: Limits | The catalogue of statements is held to the first two by a native test; the largest stored fields are 256 KiB |
-| A Worker may make 50 subrequests for one request on the free plan, and 10,000 on the paid one, which can be raised; a D1 `batch()` counts as one query | Workers: Limits; D1: Limits | [The bounds of a publication](publication.md): the largest release needs about 420 calls to the stores in one request |
-| A Worker has 10 ms of CPU time for a request on the free plan, and 30 seconds by default on the paid one | Workers: Limits | A publication digests every document: the studio needs the paid plan |
+| For one request a Worker may make 50 subrequests on the free plan and 10,000 on the paid one, and separately 1,000 "subrequests to internal services" on the free plan (on the paid one, as many as the first limit). D1 allows 1,000 queries for an invocation on the free plan; a D1 `batch()` counts as one query. An operation on a key-value namespace or on a bucket counts among the 1,000 | Workers: Limits; D1: Limits; KV: Limits | [The bounds of a publication](publication.md): the largest release needs about 420 calls to the stores in one request, all of them to the platform's own stores. It fits both plans |
+| A Worker has 10 ms of CPU time for a request on the free plan, and 30 seconds by default on the paid one. Waiting for a store does not count. "Each isolate has some built-in flexibility" for a Worker that "infrequently runs over" | Workers: Limits | A publication digests every document. What that costs in processor time has not been measured: see *Not validated* |
 | A Worker can have about 5,000 bindings | Workers: Limits | [0008](../adr/0008-tenant-data-and-its-placement.md): a binding for each tenant's database does not scale |
 | D1 can be restored to any minute of the last 30 days | D1: Time Travel | Backups, which do not exist yet |
 | A Durable Object with SQLite storage holds at most 10 GB | Durable Objects: Limits | [0008](../adr/0008-tenant-data-and-its-placement.md) |
@@ -168,7 +174,7 @@ owner](../requirements/open-decisions.md).
 | The limits of a statement and of a request as documented above: the local runtime enforces none of them | A statement or a publication that is too large would fail only on the platform |
 | How a request body is delivered when its length is not what was announced | The studio reads at most 1 MiB, and checks the length that it was told and the length that it got |
 | The time and the CPU time of a public request, with four reads and one hash | Cost and limits |
-| The time of a publication of the largest allowed release inside one request | The limit of 201 documents is a guess that errs on the small side |
+| The time and the CPU time of a publication, from the smallest to the largest allowed release, inside one request | The limit of 201 documents is a guess that errs on the small side. The free plan allows a request 10 ms of CPU time, and nothing says yet which publications stay within it |
 | Custom hostnames: issuing a certificate, the states on the way, what a visitor sees meanwhile | The design of hostname onboarding |
 | Prices as billed, compared with the list prices above | The cost model |
 

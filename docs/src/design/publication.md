@@ -186,10 +186,20 @@ work that depends on it begins.
 
 For the largest release that is about 420 calls to the stores in one
 request; a test holds a publication to one reading of its inputs and two
-calls to the bucket for each document. The platform allows a Worker on its
-paid plan 10,000 calls for a request, and on its free plan 50
-([validation](validation.md)): the studio needs the paid plan. Larger
-sites need publication to continue across requests; see the limits below.
+calls to the bucket for each document. The platform counts calls to its
+own stores apart from calls to addresses elsewhere, and allows 1,000 of
+them for a request on its free plan and 10,000 on its paid one
+([validation](validation.md)): the calls of the largest release fit
+either.
+
+**The processor time of a publication is not known.** A publication
+digests every document, and the platform's free plan allows a request 10
+milliseconds of processor time. Nothing has measured a publication against
+that: the local runtime does not enforce the limit and does not report the
+time. Whether the largest release fits, and where the boundary lies, is
+for the first runs on the platform to show
+([validation](validation.md#not-validated)). Larger sites need publication
+to continue across requests in any case; see the limits below.
 
 ## Activation
 

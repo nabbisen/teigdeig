@@ -2,8 +2,8 @@
 
 ## The state of the project
 
-teigdeig is at its first milestone, 0.1.0, the foundation. **It must not
-be deployed.** Its only sign-in is one for development, which proves
+teigdeig has one release, 0.1.0, the foundation. **It must not be
+deployed.** Its only sign-in is one for development, which proves
 nothing about who is calling, and the configuration in this repository
 makes a deployed Worker refuse every request.
 
@@ -14,8 +14,9 @@ tenant does, is written in the book: `docs/src/design/security.md`.
 
 ## Supported versions
 
-No version has been released. Reports are welcome against the newest
-commit of `main`.
+The newest release, and the newest commit of `main`. Reports against
+either are welcome. Nothing is deployed anywhere, and no earlier version
+exists.
 
 ## Reporting a vulnerability
 
@@ -24,7 +25,7 @@ commit of `main`.
 Report it privately through GitHub: on the repository's *Security* tab,
 choose *Report a vulnerability*.
 
-If that choice is not offered, open an issue that says only that you have
+Should that choice not be offered, open an issue that says only that you have
 a report of security to make — no details — and a maintainer will arrange
 a private way to receive it.
 

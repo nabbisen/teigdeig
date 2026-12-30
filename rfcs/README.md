@@ -14,9 +14,7 @@ says how teigdeig applies those rules.
 
 The design is settled; work may start, or is under way.
 
-| ID | Title | Milestone | Handoff |
-|----|-------|-----------|---------|
-| 001 | [Foundation and walking skeleton](./accepted/001-foundation-and-walking-skeleton.md) | 0.1.0 | [Yes](./handoffs/001-foundation-and-walking-skeleton/README.md) |
+Nothing at the moment.
 
 ### Proposed
 
@@ -31,6 +29,7 @@ Open for review. Nobody builds these yet.
 | ID | Title | Shipped in |
 |----|-------|------------|
 | 000 | [RFC lifecycle policy](./done/000-rfc-lifecycle-policy.md) | Adopted at the start of the project |
+| 001 | [Foundation and walking skeleton](./done/001-foundation-and-walking-skeleton.md) | 0.1.0. Its [handoff](./handoffs/001-foundation-and-walking-skeleton/README.md) has one unit that follows the release: a reading of the foundation by the development team |
 
 ### Archive
 

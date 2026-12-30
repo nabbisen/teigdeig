@@ -1,6 +1,6 @@
 # Unit 001-01 — Reading the foundation
 
-**RFC.** [RFC 001](../../accepted/001-foundation-and-walking-skeleton.md),
+**RFC.** [RFC 001](../../done/001-foundation-and-walking-skeleton.md),
 all of it; in particular its acceptance criteria and its risks.
 **Depends on.** Nothing.
 
