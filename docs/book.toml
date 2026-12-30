@@ -1,0 +1,21 @@
+[book]
+title = "teigdeig"
+description = "A cloud-native content management system for many tenants: every tenant a parcel of its own, shaped from one shared foundation."
+authors = ["nabbisen"]
+language = "en"
+src = "src"
+
+[build]
+build-dir = "book"
+create-missing = false
+
+[output.html]
+git-repository-url = "https://github.com/nabbisen/teigdeig"
+edit-url-template = "https://github.com/nabbisen/teigdeig/edit/main/docs/{path}"
+no-section-label = true
+
+# The links between the pages are checked whenever the book is built. Links
+# to the web are not followed: a gate does not depend on other people's
+# servers.
+[output.linkcheck2]
+follow-web-links = false

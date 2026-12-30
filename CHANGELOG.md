@@ -1,0 +1,102 @@
+# Changelog
+
+Everything that somebody who uses or runs teigdeig can notice, under the
+version that brings it. The versions follow [Semantic
+Versioning](https://semver.org/spec/v2.0.0.html); before 1.0.0 nothing is
+promised to stay compatible. A tag is the version without a letter in
+front.
+
+## Unreleased
+
+Nothing yet.
+
+## 0.1.0 — not yet released
+
+*The foundation.* This version is a candidate: it is on `main`, and it
+becomes a release when the owner approves it.
+
+It runs on a developer's machine only. **It must not be deployed**: its
+only sign-in is one for development, which proves nothing about who is
+calling.
+
+### What it contains
+
+**For the public**
+
+- A tenant's published content, read at the tenant's hostname: an index
+  and one document for each entry, as JSON, under `/content/v0/`. The
+  contract is provisional.
+- Answers that can be verified and cached correctly: a validator that is
+  the digest of the document, `304 Not Modified`, `HEAD`.
+- Readable from a page of any origin, with the validator and the waiting
+  time visible to its script.
+- One answer for everything that is not found, which says nothing about
+  which hostnames exist.
+- Nothing is served that could not be verified: a site whose stored
+  release is damaged answers `503` and shows nothing else.
+
+**For members of a tenant**, through an interface for programs, for
+development:
+
+- Entries of two starter kinds, `article` and `event`, validated strictly.
+  Text is stored exactly as it was sent, or refused with the character
+  that it may not have.
+- Revisions that never change, with their author and time. A save that is
+  based on an old state is refused, and a save answers with the revision
+  that it wrote.
+- Three separate acts — save, mark ready, publish — each with its own
+  permission.
+- Publication as one step for the public: an immutable release is built,
+  verified, and then activated. A failed publication changes nothing, and
+  a publication that has begun to change the site can no longer fail. A
+  repeated request publishes once.
+- An answer to a request to publish whose status says how the publication
+  ended: only a publication that is public is answered as a success.
+- Serving an earlier release again.
+- Four provisional roles: owner, editor, publisher, viewer. A member is
+  shown the permissions that work at this moment.
+- Lists that say whether they are complete.
+- Refusals with stable names, in an order that tells nobody about a
+  request that they may not make.
+
+**For an operator**
+
+- Creating principals and tenants, and binding hostnames to sites.
+- No access to a tenant's content.
+
+**For developers**
+
+- Two Workers in Rust for Cloudflare's platform, and a local runtime for
+  both: `python3 tools/dev.py demo`.
+- Eight gates in one command: `python3 tools/gate.py`. The project's own
+  checks are tested on planted defects each time they run.
+- What the stores must do for the design to hold, written once and asked
+  of both: of the stand-ins that the tests use, and of the adapters of the
+  Workers in the local runtime.
+- The documentation as a book in `docs/`.
+
+### Known limits
+
+- No real sign-in, no sessions, no pages for people.
+- No media, no kinds of content of a tenant's own, no rendering of pages.
+- No cache: every public request reads the object store four times.
+- A release holds at most 200 entries and 8 MiB, because a publication
+  runs inside one request.
+- An interrupted publication is finished when its request is repeated;
+  nothing finishes it in the background.
+- A list holds at most 200 items, and there is no way to ask for more.
+- Publishing with nothing marked ready empties a site, and nothing asks
+  whether that was meant.
+- Serving an earlier release again lasts until the next publish, which
+  builds from what is marked ready.
+- Nothing can be removed: no member, no hostname, no entry, no tenant.
+  What was published once stays in its release.
+- A request to create a principal that is repeated makes a second
+  principal.
+- A suspended tenant's site stays public, and no operation suspends a
+  tenant.
+- No limits on the rate of requests, no quotas, no audit log, no backup,
+  no export.
+- Nothing was tried on the real platform. What was observed in the local
+  runtime, and what still has to be confirmed, is in the book, in the
+  chapter *Validation*.
