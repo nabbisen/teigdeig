@@ -1,0 +1,25 @@
+[package]
+name = "teigdeig-testkit"
+description = "Test doubles of teigdeig's ports, and the tests that cross its crates."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+rusqlite.workspace = true
+teigdeig-app.workspace = true
+teigdeig-core.workspace = true
+teigdeig-delivery.workspace = true
+teigdeig-port-contracts.workspace = true
+
+# Used by the tests only: the doubles do not need them.
+[dev-dependencies]
+serde_json.workspace = true
+teigdeig-api.workspace = true
+
+[lints]
+workspace = true

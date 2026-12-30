@@ -1,0 +1,17 @@
+[package]
+name = "teigdeig-port-contracts"
+description = "What the ports of teigdeig's use cases promise, as checks that every adapter is asked to keep."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+teigdeig-app.workspace = true
+teigdeig-core.workspace = true
+
+[lints]
+workspace = true
