@@ -21,7 +21,11 @@ internationalised name in Unicode or in its ASCII form.
    not all digits; no trailing dot; no port.
 2. **Input is brought to that spelling or refused.** Upper case is
    lowered and one trailing dot is removed. Anything else that does not
-   fit is refused; nothing is repaired by guessing.
+   fit is refused; nothing is repaired by guessing. That is for the
+   hostname of a request, which a browser writes. **Where somebody names
+   a hostname in order to bind it, only the canonical spelling is taken**,
+   and the refusal says how the name must be written: nobody is left
+   believing that the spelling they sent is the one that was stored.
 3. **Internationalised names are accepted in their ASCII form only**
    (`xn--…`), and are treated as the letters they are. Input in Unicode
    is refused, with a message that says so. Converting between the forms

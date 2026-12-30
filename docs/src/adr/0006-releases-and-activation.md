@@ -49,6 +49,15 @@ write a second.
    served.** A publication that is interrupted between the two is
    completed from the pointer: if the pointer already names the release,
    the database is brought up to date; if not, the pointer is written.
+9. **A publication can fail only before its activation begins.** "Failed"
+   means that the site serves what it served before, and that is certain
+   only while the pointer is untouched. From the step that writes the
+   pointer on there is one way, forward: the step is repeated until it is
+   done. The record of a failure names the states in which it may be
+   made, and no other.
+10. **The work of a publication is bounded before it starts.** How much a
+    publication reads, builds and writes is limited by what its request
+    froze, which is counted and measured before any of it is read.
 
 The formats, the keys and the exact order of the steps are in
 [the publication page](../design/publication.md) and in

@@ -112,7 +112,8 @@ and the document for each.
   and nothing of it is served.
 - `created_at_ms` is the time at which the publication was requested, so
   that building a release twice gives the same manifest.
-- A release of 0.1.0 has at most 201 documents.
+- A release of 0.1.0 has at most 201 documents: 200 entries and the
+  index. The fields of its entries have at most 8 MiB together.
 
 ## Document
 

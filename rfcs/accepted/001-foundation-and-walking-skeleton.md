@@ -161,7 +161,7 @@ again by the command that is named with it.
 | 2 | Isolation is tested with two tenants on every path | The modules `isolation`, `authorization` and `interface` of the test kit: every address with every method and every role, from inside and from outside each tenant; no identifier of another tenant finds anything; every statement that a tenant's journey runs answers the same among three other tenants as alone. The comparison is itself run against statements that were broken on purpose |
 | 3 | A publication that stops at any call changes nothing or everything | The module `publication`: for a first publication, a later one and a reactivation, the request is stopped at every call to a store, before and after the call took effect; each time the public sees the old state or the new one, and the repeated request publishes exactly once. Delayed writers, two writers, and damaged releases have their own tests |
 | 4 | The public Worker cannot reach unpublished data | `python3 tools/gate.py policy wasm`: the Worker has one binding, the bucket; its crate reaches none of the studio's crates and no adapter that can write; its built module contains none of the texts that only the studio has |
-| 5 | All eight gates pass | On the architect's machine: every gate holds. 236 tests and three examples that must not compile; the checks of the `policy` gate were tried on 113 cases of their own. In continuous integration: the workflow runs the same command on every push to `main`; see below |
+| 5 | All eight gates pass | On the architect's machine: every gate holds. 236 tests and three examples that must not compile; the checks of the `policy` gate were tried on 113 cases of their own. In continuous integration: the same, see *Continuous integration* below |
 | 6 | The documentation is written, and the book builds | `python3 tools/gate.py docs`: the book builds, every link leads to a page and to a heading, and the API documentation builds without a warning. The requirements have a state each; sixteen decisions are listed as open |
 | 7 | The foundation was reviewed for security | Below. The threat model is `docs/src/design/security.md` |
 | 8 | The owner has reviewed and approved | Open |
@@ -201,6 +201,23 @@ and in the changelog.
 
 Planted defects — eleven, one at a time, each restored afterwards — are
 listed with their results in `docs/src/design/testing.md`.
+
+### Continuous integration
+
+The workflow `CI` runs `python3 tools/gate.py` on every push to `main`,
+with the oldest versions of Python and Node.js that the documentation
+promises.
+
+| Run | Commit | Result |
+|---|---|---|
+| 52820150579 | `65c03cf`, the first on which the foundation is complete | Every gate holds, in eight minutes from an empty cache: the pinned tools built from source, 236 tests and three examples that must not compile, 113 cases of the checks, 178 checks end to end |
+
+That first run found something that no gate had asked for. Its modules
+were a few hundred bytes smaller than the same modules on the architect's
+machine: a module named folders of the machine that built it, the home
+directory of its builder among them. The release profile now keeps such
+paths out, and the `wasm` gate fails for a module that names one. It was
+tried on the modules as they had been built before, and failed for each.
 
 ### What the evidence does not cover
 
