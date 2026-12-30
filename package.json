@@ -1,0 +1,13 @@
+{
+  "name": "teigdeig-local-runtime",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The pinned local runtime of teigdeig's Workers. Not a published package.",
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "devDependencies": {
+    "miniflare": "5.20261217.1"
+  }
+}

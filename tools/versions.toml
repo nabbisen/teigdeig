@@ -1,0 +1,33 @@
+# The tools that this repository is built and checked with, and the one
+# version of each that is used. `python3 tools/dev.py setup` installs the
+# missing ones into the working copy, from source; the gates use no other
+# version.
+#
+# The Rust toolchain is pinned in rust-toolchain.toml, the crates in
+# Cargo.lock, and the packages of the local runtime in package-lock.json.
+#
+# Every table is named after the crate. `program` names the program that
+# the crate installs, where it has another name.
+
+# Turns a crate into a Worker. It must be the version of the `worker` crate
+# in Cargo.lock.
+[cargo.worker-build]
+version = "0.10.0"
+
+# Makes the JavaScript side of a Worker. It must be the version of the
+# `wasm-bindgen` crate in Cargo.lock. It is named here so that the build
+# runs this one, built from source, and downloads no program.
+[cargo.wasm-bindgen-cli]
+version = "0.2.131"
+program = "wasm-bindgen"
+
+# Builds the book, and checks its links.
+[cargo.mdbook]
+version = "0.5.4"
+
+[cargo.mdbook-linkcheck2]
+version = "0.13.0"
+
+# Checks advisories, licences and sources of the dependencies.
+[cargo.cargo-deny]
+version = "0.20.2"
