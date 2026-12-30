@@ -121,7 +121,7 @@ functional requirements](functional.md#authorization).
 | Q-ENG-2 | Every change passes the gates, and continuous integration runs all of them. | Established | Built |
 | Q-ENG-3 | Tests check what the design says, not what the code happens to do. | Established | Built: each design page lists its properties and their tests |
 | Q-ENG-4 | Decisions of architecture are recorded with their reasons and alternatives. | Established | Built |
-| Q-ENG-5 | A build can be repeated from pinned inputs. | Established | Partly: every input is pinned. That two builds give the same bytes has not been checked |
+| Q-ENG-5 | A build can be repeated from pinned inputs. | Established | Built for the modules of the Workers: every input is pinned, and one commit gave the same modules, byte for byte, on a developer's machine and in continuous integration ([validation](../design/validation.md#measured)). The `wasm` gate prints their digests. Not compared: the tools that are built from source |
 | Q-ENG-6 | Product code has no `unsafe` and does not panic. | Working assumption | Built |
 | Q-ENG-7 | A schema that was released is never edited; it changes by a new migration. | Established | Applies from the first release |
 | Q-ENG-8 | A test double behaves as the thing that it stands for: what a store must do is written once, and asked of the double and of the real thing. | Working assumption | Built for SQL and for the bucket, in the local runtime ([testing](../design/testing.md#the-contracts-of-the-ports)). Planned on the platform: *Evidence on the real platform* |

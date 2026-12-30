@@ -211,13 +211,16 @@ promises.
 | Run | Commit | Result |
 |---|---|---|
 | 52820150579 | `65c03cf`, the first on which the foundation is complete | Every gate holds, in eight minutes from an empty cache: the pinned tools built from source, 236 tests and three examples that must not compile, 113 cases of the checks, 178 checks end to end |
+| 52822821586 | `36068e4`, with the correction below | Every gate holds. The three modules have the same SHA-256 digests as on the architect's machine |
 
-That first run found something that no gate had asked for. Its modules
+The first run found something that no gate had asked for. Its modules
 were a few hundred bytes smaller than the same modules on the architect's
 machine: a module named folders of the machine that built it, the home
 directory of its builder among them. The release profile now keeps such
 paths out, and the `wasm` gate fails for a module that names one. It was
 tried on the modules as they had been built before, and failed for each.
+Since then one commit gives the same modules, byte for byte, in both
+places.
 
 ### What the evidence does not cover
 

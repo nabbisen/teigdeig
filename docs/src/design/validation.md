@@ -119,6 +119,19 @@ budgets. At the time of writing, on 2026-12-31, without the optimizer:
 `delivery` has 490,029 bytes, 158,145 compressed; `studio` has 881,964
 bytes, 274,398 compressed.
 
+**The same commit gives the same modules in two places.** The modules of
+both Workers and of the probe had the same SHA-256 digest when they were
+built on the machine of the kickoff and by continuous integration, on
+another distribution of Linux. The gate prints the digests, so the
+comparison can be repeated for any commit. It has been made for these two
+places and for the modules only; the tools that are built from source
+were not compared.
+
+The *compressed* size is not such a number: it is what the compression
+library of the measuring machine makes of the module, and the two places
+differed by a few hundred bytes for identical modules. Both are far below
+their budgets by either measure.
+
 **The size of the modules, with and without the optimizer**, measured once
 on an earlier state of the code of the same day:
 
