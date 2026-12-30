@@ -59,7 +59,7 @@ python3 tools/gate.py --list
 | `test` | Every test passes |
 | `docs` | This book builds and its links lead somewhere; the API documentation builds without a warning, for the crates and for the Workers |
 | `deny` | No dependency has a known vulnerability, an unaccepted licence or an unknown source |
-| `wasm` | Both Workers build, stay within their sizes, and the public one contains nothing of the studio |
+| `wasm` | Both Workers build, stay within their sizes and name nothing of the machine that built them, and the public one contains nothing of the studio |
 | `e2e` | In the local runtime, the adapters keep what their ports promise, both Workers do the whole way, and a damaged bucket is answered as designed |
 
 Every gate runs even when an earlier one fails, so one run shows

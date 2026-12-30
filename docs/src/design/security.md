@@ -131,6 +131,7 @@ What keeps it from becoming an accident:
 | No code runs at install | `ignore-scripts=true` for npm |
 | **The build downloads nothing** | The tool that packages a Worker would fetch `wasm-bindgen` and an optimizer as binaries, without checking a digest. The build points it to a `wasm-bindgen` that was built from source in the pinned version, and leaves the optimizer out |
 | Tools at the versions of their crates | One file of versions; the `policy` gate compares it with the lock file |
+| A built module says nothing about who built it | The release profile keeps the folders of the building machine out of what is built; the `wasm` gate fails for a module that names one, and prints a digest so that two builds of one commit can be compared |
 | Few dependencies | The domain depends on `serde`, `serde_json` and `sha2`. The Workers add `worker`. The Node package has one dependency, for development: the local runtime |
 | Actions pinned | The CI workflow names actions by commit, and has read-only permission |
 

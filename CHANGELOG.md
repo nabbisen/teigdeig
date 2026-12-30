@@ -73,6 +73,7 @@ development:
 - What the stores must do for the design to hold, written once and asked
   of both: of the stand-ins that the tests use, and of the adapters of the
   Workers in the local runtime.
+- Built modules that name nothing of the machine that built them.
 - The documentation as a book in `docs/`.
 
 ### Known limits

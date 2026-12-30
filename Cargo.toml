@@ -53,7 +53,13 @@ unwrap_used = "deny"
 # Sizes matter on Workers: a smaller module starts faster and stays far from
 # the platform's limit. `strip` is left alone on purpose: `worker-build`
 # needs the names that it removes.
+#
+# `trim-paths` keeps the folders of the machine that builds out of what is
+# built: without it a module names the home directory of whoever built it,
+# in the places of its panics, and is another module on every machine. The
+# `wasm` gate fails for a module that names such a folder.
 [profile.release]
 codegen-units = 1
 lto = true
 opt-level = "s"
+trim-paths = "all"

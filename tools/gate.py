@@ -30,13 +30,16 @@ Continuous integration runs this same command.
 from __future__ import annotations
 
 import ast
+import hashlib
 import importlib
 import io
+import os
 import subprocess
 import sys
 import time
 import unittest
 from collections.abc import Callable
+from pathlib import Path
 
 from checks import CHECKS
 from tooling import (
@@ -174,6 +177,17 @@ def built() -> bool:
     return BUILT
 
 
+def places_of_this_machine() -> dict[str, bytes]:
+    """The folders of this machine that a build reads from, by what they
+    are: a module that names one of them says where, and by whom, it was
+    built."""
+    places = {"the home directory": Path.home(), "the working copy": ROOT}
+    for variable in ("CARGO_HOME", "RUSTUP_HOME"):
+        if os.environ.get(variable):
+            places[f"the folder of {variable}"] = Path(os.environ[variable])
+    return {what: str(place.resolve()).encode() for what, place in places.items()}
+
+
 def wasm() -> bool:
     if not built():
         return False
@@ -185,6 +199,16 @@ def wasm() -> bool:
         if compressed > budget:
             note(f"wasm: {worker}: the module is larger than its budget")
             holds = False
+    # A module says nothing about the machine that built it, so the same
+    # sources give the same module everywhere. The digest is printed to be
+    # compared with another build of the same commit.
+    for worker in (*WORKERS, PROBE):
+        module = worker_module(worker).read_bytes()
+        note(f"wasm: {worker}: sha256 {hashlib.sha256(module).hexdigest()}")
+        for what, place in places_of_this_machine().items():
+            if place in module:
+                note(f"wasm: {worker}: the module names {what} of the machine that built it")
+                holds = False
     public = worker_module("delivery").read_bytes()
     studio = worker_module("studio").read_bytes()
     for text in STUDIO_ONLY:

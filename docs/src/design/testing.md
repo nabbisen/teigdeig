@@ -185,9 +185,10 @@ artefacts. The `policy` gate has one module for each rule
 | `book`, `rfcs` | Every page is in the table of contents; decision records and RFCs are numbered, indexed, and in the state that their place says |
 | `content` | Nothing is committed that names a machine, a person's address or a secret, or that is not text |
 
-The `wasm` gate looks into the built modules: each stays within its size,
-and the public Worker contains none of the text that only the studio has —
-SQL, the header of the sign-in, the names of its variables.
+The `wasm` gate looks into the built modules: each stays within its size
+and names no folder of the machine that built it, and the public Worker
+contains none of the text that only the studio has — SQL, the header of
+the sign-in, the names of its variables.
 
 Where a rule can be a type instead, it is one, and the check is only the
 net behind it: a statement is a value that only the catalogue makes; the

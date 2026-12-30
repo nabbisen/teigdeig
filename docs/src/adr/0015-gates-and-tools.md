@@ -26,7 +26,7 @@ and take its cores.
    | `test` | The tests of the workspace |
    | `docs` | The book builds and its links resolve, to pages and to headings; the API documentation builds without a warning, for the crates and for the Workers |
    | `deny` | Licences, advisories, sources and duplicates of every dependency |
-   | `wasm` | Both Workers build for release, their size is within its budget, and the public one contains nothing of the studio |
+   | `wasm` | Both Workers build for release, their size is within its budget, no module names a folder of the machine that built it, and the public one contains nothing of the studio |
    | `e2e` | The system runs in the local runtime: the adapters keep what their ports promise, the end-to-end journey passes, and a damaged bucket is answered as designed |
 
 2. **One command runs them**: `python3 tools/gate.py` runs all of them,

@@ -110,13 +110,14 @@ Worker.
 |---|---|
 | The tool that packages a Worker, `worker-build` 0.10.0, downloads `wasm-bindgen` and the optimizer `wasm-opt` when it does not find them, and checks no digest of what it downloads | The build sets `WASM_BINDGEN_BIN` to a `wasm-bindgen` that was built from source, and passes `--no-opt` ([0015](../adr/0015-gates-and-tools.md)) |
 | `worker-build` builds against a system-wide installation of a cryptographic library if it finds one, and that failed to link on the machine of the kickoff | The setup builds it with `AWS_LC_SYS_USE_SYSTEM=0` |
+| A module that is built for release names folders of the machine that built it, in the places of its panics: the home directory of whoever built it, the folder of the toolchain. The first run of continuous integration showed it: the same commit gave modules of other sizes there than on the machine of the kickoff | The release profile trims those paths (`trim-paths`). The `wasm` gate fails for a module that names a folder of its builder, and prints the digest of each module, to be compared with another build of the same commit |
 
 ## Measured
 
 The gate `wasm` prints the current sizes on every run and fails above its
 budgets. At the time of writing, on 2026-12-31, without the optimizer:
-`delivery` has 492,393 bytes, 158,271 compressed; `studio` has 882,835
-bytes, 274,336 compressed.
+`delivery` has 490,029 bytes, 158,145 compressed; `studio` has 881,964
+bytes, 274,398 compressed.
 
 **The size of the modules, with and without the optimizer**, measured once
 on an earlier state of the code of the same day:
