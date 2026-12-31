@@ -475,6 +475,8 @@ class Versions(Planted):
 
 
 class Release(Planted):
+    MIGRATION = "create table t (id);\n"
+
     def tree(self) -> dict[str, str]:
         return {
             "Cargo.toml": '[workspace]\nmembers = ["crates/*", "workers/*"]\n\n[workspace.package]\nversion = "0.10.0"\n',
@@ -484,22 +486,33 @@ class Release(Planted):
                 "# Changelog\n\n## Unreleased\n\nNothing yet.\n\n## 0.10.0 — 2027-05-01\n\nTenth.\n\n"
                 "## 0.9.0 — 2027-04-01\n\nNinth.\n\n### Known limits\n\n## 0.1.0 — 2026-12-31\n\nFirst.\n"
             ),
+            "migrations/registry/0001_registry.sql": self.MIGRATION,
+            "crates/core/src/render.rs": (
+                'pub const INDEX_FORMAT: &str = "teigdeig.content-index/0";\n'
+                'pub const INDEX_PATH: &str = "/content/v0/index.json";\n'
+                'pub const POINTER_FORMAT: &str = "teigdeig.site-pointer/1";\n'
+                'fn key() -> String { format!("v1/hosts/{}.json", 1) }\n'
+            ),
+            "crates/api/src/route.rs": 'fn rest(path: &str) -> Option<&str> { path.strip_prefix("/v0/") }\n',
         }
 
     def setUp(self) -> None:
         super().setUp()
-        # One released migration, and one that is not released yet.
-        text = "create table t (id);\n"
-        self.write({"migrations/registry/0001_registry.sql": text, "migrations/registry/0002_more.sql": "create table u (id);\n"})
         self.released = {
-            "migrations/registry/0001_registry.sql": ("0.1.0", hashlib.sha256(text.encode()).hexdigest())
+            "migrations/registry/0001_registry.sql": ("0.1.0", hashlib.sha256(self.MIGRATION.encode()).hexdigest())
         }
 
     def reports(self, *expected: str) -> None:  # type: ignore[override]
         super().reports(release.problems(self.root, self.released), *expected)
 
+    def on_the_way(self) -> None:
+        """The trunk between two releases."""
+        self.change("Cargo.toml", '"0.10.0"', '"0.11.0-dev"')
+
     def test_the_tree_as_it_is_holds(self) -> None:
         self.reports()
+
+    # ------------------------------------------------------------ migrations
 
     def test_a_released_migration_that_was_edited_is_refused(self) -> None:
         self.change("migrations/registry/0001_registry.sql", "(id)", "(id, name)")
@@ -509,21 +522,29 @@ class Release(Planted):
         self.remove("migrations/registry/0001_registry.sql")
         self.reports("migrations/registry/0001_registry.sql: the migration was released with 0.1.0 and is gone")
 
-    def test_a_migration_that_is_not_released_may_change(self) -> None:
-        self.change("migrations/registry/0002_more.sql", "(id)", "(id, name)")
+    def test_between_releases_a_new_migration_may_come_and_change(self) -> None:
+        self.on_the_way()
+        self.write({"migrations/registry/0002_more.sql": "create table u (id);\n"})
         self.reports()
+
+    def test_a_release_lists_every_migration_that_it_brings(self) -> None:
+        self.write({"migrations/registry/0002_more.sql": "create table u (id);\n"})
+        self.reports("migrations/registry/0002_more.sql: the version 0.10.0 has no suffix, so this is a release, and the migration is not in the list")
 
     def test_the_migrations_of_the_repository_are_the_released_ones(self) -> None:
         # The real list, on the real files: the list itself must be right.
         found = [line for line in release.problems(ROOT) if line.startswith("migrations/")]
         self.assertEqual(found, [])
 
+    # ----------------------------------------------------------- the version
+
     def test_the_trunk_on_its_way_to_the_next_version_holds(self) -> None:
-        self.change("Cargo.toml", '"0.10.0"', '"0.11.0-dev"')
+        self.on_the_way()
+        self.change("CHANGELOG.md", "Nothing yet.", "- Something new.")
         self.reports()
 
-    def test_a_candidate_of_a_correction_holds(self) -> None:
-        self.change("Cargo.toml", '"0.10.0"', '"0.10.1-rc.2"')
+    def test_the_way_to_a_correction_holds(self) -> None:
+        self.change("Cargo.toml", '"0.10.0"', '"0.10.1-dev"')
         self.reports()
 
     def test_a_major_version_that_the_owner_did_not_decide_is_refused(self) -> None:
@@ -544,12 +565,38 @@ class Release(Planted):
         self.reports("Cargo.toml: the version of the workspace is 'v0.10.0'")
 
     def test_another_suffix_is_refused(self) -> None:
-        self.change("Cargo.toml", '"0.10.0"', '"0.11.0-beta"')
-        self.reports("Cargo.toml: the version of the workspace is '0.11.0-beta'")
+        for suffix in ("-beta", "-dev.1", "+build", "-rc.1", "-DEV"):
+            with self.subTest(suffix=suffix):
+                self.write({"Cargo.toml": f'[workspace]\n\n[workspace.package]\nversion = "0.11.0{suffix}"\n'})
+                self.reports(f"Cargo.toml: the version of the workspace is '0.11.0{suffix}'")
+
+    def test_a_number_that_was_skipped_is_refused(self) -> None:
+        for version in ("0.12.0-dev", "0.10.2-dev", "0.99.0-dev", "0.10.0-dev", "0.9.1-dev"):
+            with self.subTest(version=version):
+                self.write({"Cargo.toml": f'[workspace]\n\n[workspace.package]\nversion = "{version}"\n'})
+                self.reports(f"Cargo.toml: the version {version} is not on its way to a release that follows the newest one, 0.10.0")
+
+    def test_a_version_without_a_suffix_is_the_newest_release(self) -> None:
+        self.change("Cargo.toml", '"0.10.0"', '"0.11.0"')
+        self.reports("Cargo.toml: the version 0.11.0 has no suffix, so it is a release, and the newest release in the changelog is 0.10.0")
+
+    def test_a_release_has_nothing_unreleased(self) -> None:
+        self.change("CHANGELOG.md", "Nothing yet.", "- Something new.")
+        self.reports("CHANGELOG.md: the version 0.10.0 has no suffix, so this is a release, and something stands under “Unreleased”")
 
     def test_a_crate_with_a_version_of_its_own_is_refused(self) -> None:
         self.change("workers/studio/Cargo.toml", "version.workspace = true", 'version = "0.10.0"')
         self.reports("workers/studio/Cargo.toml: a crate takes its version from the workspace")
+
+    def test_a_crate_anywhere_in_the_tree_is_held_to_it(self) -> None:
+        self.write({"apps/deep/er/Cargo.toml": '[package]\nname = "er"\nversion = "1.0.0"\n'})
+        self.reports("apps/deep/er/Cargo.toml: a crate takes its version from the workspace")
+
+    def test_the_root_is_no_package(self) -> None:
+        self.change("Cargo.toml", "[workspace.package]", '[package]\nname = "root"\nversion = "1.0.0"\n\n[workspace.package]')
+        self.reports("Cargo.toml: the root is a workspace and no package")
+
+    # --------------------------------------------------------- the changelog
 
     def test_the_changelog_begins_with_what_is_unreleased(self) -> None:
         self.change("CHANGELOG.md", "## Unreleased\n\nNothing yet.\n\n", "")
@@ -559,30 +606,68 @@ class Release(Planted):
         self.change("CHANGELOG.md", "## 0.9.0 — 2027-04-01", "## 0.9.0 — not yet released")
         self.reports("CHANGELOG.md: the section “0.9.0 — not yet released” is not a release")
 
+    def test_a_day_that_does_not_exist_is_refused(self) -> None:
+        self.change("CHANGELOG.md", "## 0.9.0 — 2027-04-01", "## 0.9.0 — 2027-99-99")
+        self.reports("CHANGELOG.md: the section “0.9.0 — 2027-99-99” is not a release")
+
+    def test_a_release_cannot_be_earlier_than_the_one_before_it(self) -> None:
+        self.change("CHANGELOG.md", "## 0.10.0 — 2027-05-01", "## 0.10.0 — 2027-03-01")
+        self.reports("CHANGELOG.md: a release has an earlier day than the release before it")
+
     def test_a_release_with_a_letter_in_front_is_refused(self) -> None:
         self.change("CHANGELOG.md", "## 0.9.0 — 2027-04-01", "## v0.9.0 — 2027-04-01")
         self.reports("CHANGELOG.md: the section “v0.9.0 — 2027-04-01” is not a release")
+
+    def test_a_mark_in_the_heading_of_a_release_is_refused(self) -> None:
+        self.change("CHANGELOG.md", "## 0.9.0 — 2027-04-01", "## 0.9.0 — 2027-04-01 (withdrawn)")
+        self.reports("CHANGELOG.md: the section “0.9.0 — 2027-04-01 (withdrawn)” is not a release")
+
+    def test_a_version_headed_at_another_level_is_refused(self) -> None:
+        for heading in ("# 1.0.0 — 2027-06-01", "### 1.0.0 — 2027-06-01", "1.0.0 — 2027-06-01\n------"):
+            with self.subTest(heading=heading):
+                self.write({"CHANGELOG.md": f"# Changelog\n\n## Unreleased\n\nNothing yet.\n\n{heading}\n\nFirst major.\n\n## 0.10.0 — 2027-05-01\n\nTenth.\n"})
+                self.reports("is headed like a version; a release is a section “## MAJOR.MINOR.PATCH — YYYY-MM-DD”")
 
     def test_versions_are_ordered_as_numbers_not_as_text(self) -> None:
         # As text, "0.9.0" sorts after "0.10.0". As numbers it comes before.
         self.change("CHANGELOG.md", "## 0.10.0 — 2027-05-01\n\nTenth.\n\n## 0.9.0 — 2027-04-01\n\nNinth.",
                     "## 0.9.0 — 2027-04-01\n\nNinth.\n\n## 0.10.0 — 2027-05-01\n\nTenth.")
-        self.reports(
-            "CHANGELOG.md: the releases stand newest first",
-            "Cargo.toml: the version 0.10.0 has no suffix, so it is a release, and the newest release in the changelog is 0.9.0",
-        )
+        self.reports("CHANGELOG.md: the releases stand newest first")
 
     def test_a_release_that_stands_twice_is_refused(self) -> None:
         self.change("CHANGELOG.md", "## 0.1.0 — 2026-12-31", "## 0.9.0 — 2026-12-31")
         self.reports("CHANGELOG.md: the releases stand newest first, each once")
 
-    def test_a_version_without_a_suffix_is_the_newest_release(self) -> None:
-        self.change("Cargo.toml", '"0.10.0"', '"0.11.0"')
-        self.reports("Cargo.toml: the version 0.11.0 has no suffix, so it is a release, and the newest release in the changelog is 0.10.0")
+    # ------------------------------------------------------- the interfaces
 
-    def test_the_trunk_cannot_be_on_its_way_to_a_version_that_exists(self) -> None:
-        self.change("Cargo.toml", '"0.10.0"', '"0.10.0-dev"')
-        self.reports("Cargo.toml: the version 0.10.0-dev is on its way to a version that is not newer")
+    def test_the_public_contract_in_another_version_is_refused(self) -> None:
+        self.change("crates/core/src/render.rs", "/content/v0/index.json", "/content/v1/index.json")
+        self.reports("crates/core/src/render.rs:2: the public contract is named in version 1, and the promised one is 0")
+
+    def test_a_public_format_in_another_version_is_refused(self) -> None:
+        self.change("crates/core/src/render.rs", "content-index/0", "content-index/1")
+        self.reports("crates/core/src/render.rs:1: a format of the public contract is named in version 1")
+
+    def test_the_studios_interface_in_another_version_is_refused(self) -> None:
+        self.write({"workers/studio/src/extra.rs": 'const NEXT: &str = "/v1/tenants";\n'})
+        self.reports("workers/studio/src/extra.rs:1: the studio's interface for programs is named in version 1")
+
+    def test_a_number_that_only_counts_is_left_alone(self) -> None:
+        # The layout of the bucket and the formats of its objects count from 1.
+        self.write({"crates/core/src/more.rs": 'const A: &str = "teigdeig.release-manifest/2";\nconst B: &str = "v2/tenants";\n'})
+        self.reports()
+
+    def test_a_test_may_ask_for_a_version_that_does_not_exist(self) -> None:
+        self.write({"crates/api/src/route/tests.rs": 'const ALMOST: &str = "/v1/tenants";\n'})
+        self.reports()
+
+    def test_an_interface_that_no_code_names_is_reported(self) -> None:
+        self.remove("crates/api/src/route.rs")
+        self.reports("no code names the studio's interface for programs; this check would prove nothing")
+
+    def test_the_interfaces_of_the_repository_are_named_as_promised(self) -> None:
+        found = [line for line in release.problems(ROOT) if "interface" in line or "contract" in line]
+        self.assertEqual(found, [])
 
 
 class Workflows(Planted):

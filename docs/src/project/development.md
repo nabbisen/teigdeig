@@ -77,7 +77,7 @@ integration is the full run; it is not a substitute for looking first.
 | `bindings` | The public Worker has the bucket and nothing else; the studio has its two databases and the bucket; the committed configuration declares no variable; the probe has stores of its own |
 | `placement` | No `mod.rs`; tests in `tests.rs` beside their module; nothing else is compiled for tests only |
 | `versions` | The pinned tools are the versions that the lock files name |
-| `release` | The version of the workspace is three numbers, of the major version that the owner decided — 0 — and agrees with the changelog, whose releases stand newest first with their days; a migration that was released is as it was released |
+| `release` | The version of the workspace is three numbers of the major version that the owner decided — 0 — with `-dev` between releases, and agrees with the changelog, whose releases stand newest first with their days; a release commit has nothing unreleased and lists its migrations; a migration that was released is as it was released; the code names each interface that others build on in its promised version. Two constants of this check are the owner's |
 | `workflows` | A workflow of continuous integration names each action by its commit, and its token may only read |
 | `book` | Every page is in the table of contents; decision records are named, numbered and listed |
 | `rfcs` | RFCs are in the folder of their status, numbered once, and listed |

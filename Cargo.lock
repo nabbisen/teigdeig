@@ -699,7 +699,7 @@ dependencies = [
 
 [[package]]
 name = "teigdeig-api"
-version = "0.1.0"
+version = "0.2.0-dev"
 dependencies = [
  "serde",
  "serde_json",
@@ -709,7 +709,7 @@ dependencies = [
 
 [[package]]
 name = "teigdeig-app"
-version = "0.1.0"
+version = "0.2.0-dev"
 dependencies = [
  "serde",
  "serde_json",
@@ -718,7 +718,7 @@ dependencies = [
 
 [[package]]
 name = "teigdeig-core"
-version = "0.1.0"
+version = "0.2.0-dev"
 dependencies = [
  "serde",
  "serde_json",
@@ -727,14 +727,14 @@ dependencies = [
 
 [[package]]
 name = "teigdeig-delivery"
-version = "0.1.0"
+version = "0.2.0-dev"
 dependencies = [
  "teigdeig-core",
 ]
 
 [[package]]
 name = "teigdeig-port-contracts"
-version = "0.1.0"
+version = "0.2.0-dev"
 dependencies = [
  "teigdeig-app",
  "teigdeig-core",
@@ -742,7 +742,7 @@ dependencies = [
 
 [[package]]
 name = "teigdeig-testkit"
-version = "0.1.0"
+version = "0.2.0-dev"
 dependencies = [
  "rusqlite",
  "serde_json",
@@ -755,7 +755,7 @@ dependencies = [
 
 [[package]]
 name = "teigdeig-worker-adapters"
-version = "0.1.0"
+version = "0.2.0-dev"
 dependencies = [
  "teigdeig-app",
  "teigdeig-core",
@@ -764,7 +764,7 @@ dependencies = [
 
 [[package]]
 name = "teigdeig-worker-delivery"
-version = "0.1.0"
+version = "0.2.0-dev"
 dependencies = [
  "teigdeig-core",
  "teigdeig-delivery",
@@ -773,7 +773,7 @@ dependencies = [
 
 [[package]]
 name = "teigdeig-worker-probe"
-version = "0.1.0"
+version = "0.2.0-dev"
 dependencies = [
  "serde_json",
  "teigdeig-app",
@@ -785,7 +785,7 @@ dependencies = [
 
 [[package]]
 name = "teigdeig-worker-studio"
-version = "0.1.0"
+version = "0.2.0-dev"
 dependencies = [
  "teigdeig-api",
  "teigdeig-app",
