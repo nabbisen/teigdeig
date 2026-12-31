@@ -10,7 +10,9 @@ comes into a build.
 * What is exempt as a test is compiled for tests only: every `mod tests`,
   with or without a body, stands under `#[cfg(test)]`, and a file is one of
   tests only if it is reached through such a module. In a file of product
-  code, `cfg` names `test` in that one place only.
+  code, `cfg` names `test` in that one place only, also not as `cfg!`, and
+  neither `test` nor `cfg` is imported under another name, under which it
+  would not be seen. (`cfg_attr(test, …)` may hand over anything else.)
 * The checks that read Rust read every `.rs` file of the tree, so code comes
   into a build in no way that such a search does not see: no attribute that
   sets a `path`, no `path` of a target in a manifest, no `include!`, no
@@ -49,6 +51,15 @@ TEST_ONLY = (
     Alternative(r" # (?:! )?\[ (?:[^\]]*? )??cfg \( (?:[^\]]*? )??test(?= )", "#[cfg(test)]\npub fn helper() {}"),
 )
 DECLARED = re.compile(r" # \[ cfg \( test \) \] (?:pub (?:\( [^)]*\) )?)?mod \w+ ;")
+# `cfg!`, which asks in code what the attribute asks of code: refused where
+# what stands in its brackets names `test`.
+CFG_MACRO = (Alternative(r" cfg ! (?=[(\[{])", "pub fn f() -> bool {\n    cfg!(test)\n}"),)
+BRACKETS = {"(": 1, "[": 1, "{": 1, ")": -1, "]": -1, "}": -1}
+# The attribute of a test, or `cfg!`, imported under another name.
+RENAMED = (
+    Alternative(r" use (?:[^;]*? )??test as(?= )", "use core::prelude::v1::test as check;"),
+    Alternative(r" use (?:[^;]*? )??cfg as(?= )", "use core::cfg as only;"),
+)
 
 # `#[cfg(test)]` over a module: nothing stands between them but what says
 # who sees it.
@@ -123,6 +134,17 @@ def modules_of_tests(code: Code) -> list[tuple[int, bool]]:
     ]
 
 
+def bracketed(text: str, at: int) -> str:
+    """The words of the group that the bracket at `at` opens, up to the one
+    that closes it."""
+    depth = 0
+    for word in re.compile(r"\S+").finditer(text, at):
+        depth += BRACKETS.get(word[0], 0)
+        if not depth:
+            break
+    return text[at : word.end() + 1]
+
+
 def is_test_file(root: Path, name: str) -> bool:
     """Whether a file, named from the root of the tree, is one of tests: it
     is `tests.rs`, or lies under `tests/`, and the module that it belongs to
@@ -147,6 +169,8 @@ def problems(
     text_forms: tuple[Alternative, ...] = BRINGS_IN_TEXT,
     test_only: tuple[Alternative, ...] = TEST_ONLY,
     macro_forms: tuple[Alternative, ...] = DEFINES_MACRO,
+    cfg_macro: tuple[Alternative, ...] = CFG_MACRO,
+    renamed: tuple[Alternative, ...] = RENAMED,
 ) -> list[str]:
     found: list[str] = []
     files, links = walk(root)
@@ -202,4 +226,15 @@ def problems(
                         f"{name}:{code.line(match.start() + 1)}: `#[cfg(test)]` is for declaring a module of tests "
                         "(`mod tests;`), not for code in this file, and no other `cfg` of it names `test`"
                     )
+            for match in re.finditer(either(cfg_macro), code.text):
+                if " test " in bracketed(code.text, match.end()):
+                    found.append(
+                        f"{name}:{code.line(match.start() + 1)}: `cfg!` names `test` here; code of the product "
+                        "does not ask whether it is under test"
+                    )
+            for number in code.found(either(renamed)):
+                found.append(
+                    f"{name}:{number}: a test attribute, or `cfg!`, is imported under another name here, under "
+                    "which it would not be seen"
+                )
     return found

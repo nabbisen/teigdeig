@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import http.client
 import json
 import subprocess
@@ -88,7 +89,13 @@ class Runtime:
                 connection.putheader(name, value)
             if body is not None:
                 connection.putheader("Content-Length", str(len(body)))
-            connection.endheaders(body)
+            connection.endheaders()
+            if body is not None:
+                # A Worker may answer without reading the body, and the
+                # connection be closed while it is still being sent. The
+                # answer is there to be read all the same.
+                with contextlib.suppress(BrokenPipeError, ConnectionResetError):
+                    connection.send(body)
             response = connection.getresponse()
             return Reply(
                 response.status,

@@ -741,6 +741,49 @@ class Placement(Planted):
                 self.write({"crates/core/src/planted.rs": written + "\n"})
                 self.reports("crates/core/src/planted.rs:1: `#[cfg(test)]` is for declaring a module of tests")
 
+    def test_cfg_in_code_does_not_name_test(self) -> None:
+        for written in (
+            "fn f() -> bool { cfg!(test) }",
+            "fn f() -> bool { cfg![test] }",
+            "fn f() -> bool { cfg!{test} }",
+            "fn f() -> bool { cfg!(any(not(unix), all(test, unix))) }",
+            "fn f() -> bool { ::core::cfg!(test) }",
+        ):
+            with self.subTest(written=written):
+                self.write({"crates/core/src/planted.rs": written + "\n"})
+                self.reports("crates/core/src/planted.rs:1: `cfg!` names `test` here")
+
+    def test_a_test_or_cfg_is_not_imported_under_another_name(self) -> None:
+        # rustc 1.101.0 registers the function of each of the first three as
+        # a test, and takes the fourth.
+        for written in (
+            "use core::prelude::v1::test as check;\n#[check]\nfn it() {}",
+            "use core::prelude::v1::{assert as _, test as check};\n#[check]\nfn it() {}",
+            "pub mod a { pub use core::prelude::v1::test as check; }\n#[a::check]\nfn it() {}",
+            "use core::cfg as only;\nfn f() -> bool { only!(test) }",
+        ):
+            with self.subTest(written=written):
+                self.write({"crates/core/src/planted.rs": written + "\n"})
+                self.reports("crates/core/src/planted.rs:1: a test attribute, or `cfg!`, is imported under another")
+
+    def test_what_is_near_these_is_left_alone(self) -> None:
+        self.write(
+            {
+                "crates/core/src/planted.rs": (
+                    'fn a(test: u8) -> bool { cfg!(feature = "test") && cfg!(unix) && test as u16 > 0 }\n'
+                    "fn b(test: bool) { f(cfg!(unix), test); g(cfg!(windows) || test) }\n"
+                    "fn c(test: bool) { f(cfg![unix], test); g(cfg! {windows} || test) }\n"
+                    "use crate::helpers::test;\nuse crate::test_support as support;\n"
+                    "#[cfg_attr(test, derive(Default))]\npub struct S;\n"
+                ),
+                # A file of tests may.
+                "crates/core/src/slug/tests.rs": (
+                    "use core::prelude::v1::test as check;\n#[check]\nfn it() { assert!(cfg!(test)) }\n"
+                ),
+            }
+        )
+        self.reports()
+
     def test_what_only_looks_like_a_test_is_left_alone(self) -> None:
         self.write(
             {
@@ -1726,6 +1769,14 @@ class Alternatives(Planted):
         run = lambda forms: placement.problems(self.root, test_only=forms)
         self.each(placement.TEST_ONLY, run, "crates/core/src/planted.rs")
 
+    def test_cfg_in_code(self) -> None:
+        run = lambda forms: placement.problems(self.root, cfg_macro=forms)
+        self.each(placement.CFG_MACRO, run, "crates/core/src/planted.rs")
+
+    def test_names_under_which_a_test_is_hidden(self) -> None:
+        run = lambda forms: placement.problems(self.root, renamed=forms)
+        self.each(placement.RENAMED, run, "crates/core/src/planted.rs")
+
     def test_ways_of_defining_a_macro(self) -> None:
         run = lambda forms: placement.problems(self.root, macro_forms=forms)
         self.each(placement.DEFINES_MACRO, run, "crates/core/src/planted.rs")
@@ -1762,6 +1813,8 @@ class Alternatives(Planted):
                 len(placement.TEST_ATTRIBUTES),
                 len(placement.TEST_ONLY),
                 len(placement.DEFINES_MACRO),
+                len(placement.CFG_MACRO),
+                len(placement.RENAMED),
                 [len(refused.forms) for refused in placement.BRINGS_IN_CODE],
                 len(placement.BRINGS_IN_TEXT),
                 len(bindings.BEFORE),
@@ -1779,6 +1832,8 @@ class Alternatives(Planted):
                     ("something shaped like a token", 11),
                 ],
                 3,
+                1,
+                2,
                 1,
                 2,
                 [3, 2],
