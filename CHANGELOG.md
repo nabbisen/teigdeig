@@ -33,6 +33,14 @@ and rules. The version of the trunk is `0.2.0-dev`: not a release.
   listed; and a crate that does not take the lints of the workspace. It
   counts where a Worker names a binding. Its self-test fails when an
   alternative of a rule, or the case of a reporting line, is left out.
+- The `policy` gate also refuses a macro that is defined outside the
+  three files that have one; `batch` and `dump` of a database in a
+  Worker; and a build with a version of the runtime whose method names
+  were not read again.
+- The `test` gate has a second step. An example that must not compile
+  is a file of the test kit that names its error; the gate fails when
+  the compiler takes it, or refuses it for another reason or on another
+  line.
 
 **In the documentation**
 

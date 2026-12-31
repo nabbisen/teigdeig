@@ -23,7 +23,7 @@ and take its cores.
    | `policy` | The project's own rules: the dependency graph, where proofs of access are made and where SQL is run as text, the Workers' bindings, where tests live, versions that must agree, the version of the workspace and the changelog, the workflows of continuous integration, the shape of the book, the RFC folders, what must not be committed |
    | `fmt` | Formatting of the Rust code |
    | `lint` | Clippy with the workspace's lints, warnings as errors, for the native target and for WebAssembly |
-   | `test` | The tests of the workspace |
+   | `test` | The tests of the workspace; and each example that must not compile is refused by the compiler, with the error that it names and no other |
    | `docs` | The book builds and its links resolve, to pages and to headings; the API documentation builds without a warning, for the crates and for the Workers |
    | `deny` | Licences, advisories, sources and duplicates of every dependency |
    | `wasm` | Both Workers build for release, their size is within its budget, no module names a folder of the machine that built it, and the public one contains nothing of the studio |
@@ -52,8 +52,10 @@ and take its cores.
 8. **A check is tested like the code that it checks.** Each rule of the
    `policy` gate has a small tree that keeps it and a planted defect for
    every part of it; the gate first runs its checks on those, and fails
-   when a defect is not reported. A check that cannot fail is worse than
-   none, because it is believed.
+   when a defect is not reported. The step of the `test` gate that has
+   the compiler refuse the examples is tried on examples of its own in
+   the same way, every time it runs. A check that cannot fail is worse
+   than none, because it is believed.
 
 ## Alternatives
 
