@@ -69,27 +69,65 @@ functional requirements](functional.md#authorization).
 | Q-CST-1 | What a public request and a publication cost is known: first as arithmetic, then as measurement. | Established | Partly: [the arithmetic for a request](../design/delivery.md#what-a-request-costs). Planned: *Evidence on the real platform* |
 | Q-CST-2 | Cost can be attributed to a tenant, meter by meter. | Established | Planned: *Operations* |
 | Q-CST-3 | A model of cost for 10, 100 and 1,000 tenants exists before anything is priced, and includes more than the platform's bill. | Established | Planned: *Evidence on the real platform* for the platform's part |
+| Q-CST-4 | Everything that the product needs in order to work runs within allowances of the provider that need no method of payment. What cannot be had so is a capability that an operator turns on, and the product works without it. | Established as a direction by the owner on 2026-12-31; the wording is the architect's and is proposed in [0018](../adr/0018-the-baseline-needs-no-payment.md) | Not met: releases are kept in a store that needs a subscription ([plans](../design/platform-plans.md)). Planned: *Evidence on the real platform* |
+| Q-CST-5 | At a limit of the provider's allowances the product stops in a way that is stated beforehand, and says so to whom it concerns. It never depends on a limit being passed and billed. | Working assumption | Planned: *Evidence on the real platform*, *Operations* |
 
-## Accessibility
+## Being understood
+
+[The interface for people](interface.md#being-understood) explains each
+rule: what it prevents, and how it is checked.
 
 | ID | Requirement | Standing | State |
 |---|---|---|---|
-| Q-ACC-1 | The studio meets WCAG 2.2 at level AA. This is shown by automated checks and by use with a keyboard and with a screen reader — not by a claim. | Established; the level is a working assumption | Planned: from the first page, in *The studio's first pages* |
+| Q-UND-1 | One name for one thing, in each language, everywhere. | Established: from the owner's brief | Partly: the glossary, and the names of the interface for programs. Planned for pages: *The studio's first pages* |
+| Q-UND-2 | A page says where the person is: the environment, the tenant, who is signed in, and what the public sees now. | Working assumption | Planned: *The studio's first pages* |
+| Q-UND-3 | A control says in words what it does. Acts that differ in effect differ in name and in look. | Working assumption | Planned: *The studio's first pages*. Built for programs: save, mark ready and publish are three addresses with three permissions |
+| Q-UND-4 | Before an act that the public will see or that cannot be taken back, the page says exactly what will change and for whom. Ordinary acts are not asked about twice. | Working assumption | Planned: *The studio's first pages* |
+| Q-UND-5 | After an act its outcome is the first thing on the page and in its title. A failure never looks like a success. | Working assumption | Planned: *The studio's first pages*. Built for programs: the status of an answer says how a publication ended |
+| Q-UND-6 | Nothing that a person typed is lost: not to an error, a conflict, a time limit or a failed request. | Working assumption | Planned: *The studio's first pages*. Built for programs: a save on an old state is refused and overwrites nothing |
+| Q-UND-7 | An error says what happened, whether anything changed and what can be done, and carries the identifier of the request. | Working assumption | Partly: refusals have stable names and say which member is wrong. Planned for pages: *The studio's first pages* |
+| Q-UND-8 | Nothing hurries a person. A limit of time that security needs is said beforehand, can be made longer, and costs no work. | Working assumption | Planned: *The studio's first pages* |
+| Q-UND-9 | A list says whether it is complete. A page with nothing on it says what comes first. | Working assumption | Partly: every list of the interface for programs says whether it is complete |
+| Q-UND-10 | The same thing is in the same place, in the same order, under the same words, on every page. | Working assumption | Planned: *The studio's first pages* |
+| Q-UND-11 | The interface is honest: no choice is made for a person in the platform's favour, and the dangerous choice is never the prepared one. | Working assumption | Planned: with the first page that asks for a choice |
+| Q-UND-12 | Every page works without a script and stays within a stated size. | Working assumption | Planned: *The studio's first pages* |
+| Q-UND-13 | The interface for programs keeps the same rules in its own form. | Working assumption | Partly built ([the reference](../reference/public-contract.md)). Not built: examples that a gate runs |
+
+## Accessibility
+
+[The interface for people](interface.md#accessibility) explains the
+standard, what it decides in the design, and the five kinds of evidence.
+
+| ID | Requirement | Standing | State |
+|---|---|---|---|
+| Q-ACC-1 | The studio meets WCAG 2.2 at level AA, on every page and for every complete process. This is shown by automated checks and by use with a keyboard and with a screen reader — not by a claim. | Established. The level was decided by the owner on 2026-12-31 ([D-13](open-decisions.md#decided)) | Planned: from the first page, in *The studio's first pages* |
 | Q-ACC-2 | Everything works with a keyboard alone; focus is visible; nothing is told by colour alone; pages work enlarged and on narrow screens; targets are large enough; changes of state are announced; motion can be reduced. | Established | Planned: *The studio's first pages* |
 | Q-ACC-3 | A form names each field, says what is wrong at the field, and keeps what was typed. | Established | Planned: *The studio's first pages*. The interface for programs already names every problem by its field |
 | Q-ACC-4 | Signing in does not depend on a puzzle, on sight, or on memory alone. | Established | Planned: *Identity and membership* |
 | Q-ACC-5 | What the platform renders for the public is accessible. | Established; applies if the platform renders pages ([D-01](open-decisions.md)) | — |
-| Q-ACC-6 | Before the first real tenant, accessibility is audited by somebody independent. | Established | Planned: *Hardening* |
+| Q-ACC-6 | Before the first real tenant, accessibility is audited by somebody independent, with people who use assistive technology every day. | Established | Planned: *Hardening* |
+| Q-ACC-7 | The studio is an authoring tool and acts as one: it makes no inaccessible output by itself, it offers the accessible way first, and it tells a member before publication what a visitor would miss. | Working assumption; the frame is ATAG 2.0 | Planned: *Content model and workflow*, *Media* |
+| Q-ACC-8 | What teigdeig publishes carries everything that an accessible page needs from content: its language, its direction, its structure, and a text for every image. Nothing of it is lost between the member and the public contract. | Working assumption | Not built: a published document does not state its language. Planned: *Content model and workflow* |
+| Q-ACC-9 | No configuration that a tenant can choose makes a page that the platform renders inaccessible. | Working assumption; applies if the platform renders pages ([D-01](open-decisions.md)) | — |
+| Q-ACC-10 | Conformance is shown by five kinds of evidence, each for what it can see: construction, native tests of every page in every state and language, checks of the gate, a recorded pass by hand by a person, and an independent audit. | Working assumption | Planned: *The studio's first pages*. Who makes the pass by hand is open ([D-18](open-decisions.md)) |
+| Q-ACC-11 | From the first deployment that people can reach, a statement of accessibility says what was tested, what does not conform, and how to report a barrier. | Working assumption | Planned: with that deployment |
 
 ## Languages
+
+[The interface for people](interface.md#languages) explains the rules,
+and what Japanese asks for in particular.
 
 | ID | Requirement | Standing | State |
 |---|---|---|---|
 | Q-LNG-1 | The language of the studio and the language of content are independent. | Established | Planned: *The studio's first pages* and *Content model and workflow* |
 | Q-LNG-2 | Every text that a person reads comes from a catalogue of messages. No sentence is assembled from fragments in code. | Working assumption | Planned: *The studio's first pages* |
-| Q-LNG-3 | The studio speaks at least two languages from its first page, so that the mechanism is real. | Working assumption; which languages is open ([D-02](open-decisions.md)) | Planned: *The studio's first pages* |
+| Q-LNG-3 | The studio speaks English and Japanese from its first page: two languages, so that the mechanism is real. | Established. The languages were decided by the owner on 2026-12-31 ([D-02](open-decisions.md#decided)) | Planned: *The studio's first pages* |
 | Q-LNG-4 | Dates, times and numbers are shown as the user's language expects, and a time always says which zone it is in. | Established | Planned: *The studio's first pages*. The interface for programs gives times in UTC |
-| Q-LNG-5 | Languages written from right to left. | Open, with [D-02](open-decisions.md) | Later |
+| Q-LNG-5 | A language of the studio that is written from right to left. | Open: no such language is chosen | Later. The layout is kept ready for one (Q-LNG-9) |
+| Q-LNG-6 | The language is the person's explicit choice, else what the browser asks for, else English. The choice is on every page, each language under its own name. Where a person is, is never used. | Working assumption | Planned: *The studio's first pages* |
+| Q-LNG-7 | Text of a tenant that is shown inside a page keeps its own language and direction, and cannot change how the text around it reads. | Working assumption | Planned: *The studio's first pages* |
+| Q-LNG-8 | The words of a language are written or reviewed by somebody who reads it as their own, and the terms of the product are fixed in a table for each language. | Working assumption | Planned: *The studio's first pages*. Who reviews is open ([D-18](open-decisions.md)) |
+| Q-LNG-9 | The layout knows start and end, not left and right, and survives text that is half as long again. | Working assumption | Planned: *The studio's first pages* |
 
 ## Operation
 
@@ -123,7 +161,7 @@ functional requirements](functional.md#authorization).
 | Q-ENG-4 | Decisions of architecture are recorded with their reasons and alternatives. | Established | Built |
 | Q-ENG-5 | A build can be repeated from pinned inputs. | Established | Built for the modules of the Workers: every input is pinned, and one commit gave the same modules, byte for byte, on a developer's machine and in continuous integration ([validation](../design/validation.md#measured)). The `wasm` gate prints their digests. Not compared: the tools that are built from source |
 | Q-ENG-6 | Product code has no `unsafe` and does not panic. | Working assumption | Built |
-| Q-ENG-7 | A schema that was released is never edited; it changes by a new migration. | Established | Applies from the first release |
+| Q-ENG-7 | A schema that was released is never edited; it changes by a new migration. | Established | Built: the two migrations of 0.1.0 are frozen, and the `policy` gate refuses a change of either |
 | Q-ENG-8 | A test double behaves as the thing that it stands for: what a store must do is written once, and asked of the double and of the real thing. | Working assumption | Built for SQL and for the bucket, in the local runtime ([testing](../design/testing.md#the-contracts-of-the-ports)). Planned on the platform: *Evidence on the real platform* |
 | Q-ENG-9 | A test or a check that guards a rule is shown to fail when the rule is broken. | Working assumption | Built for the checks of the `policy` gate, the comparison of tenants and the contracts of the ports, on every run; done by hand for the rest ([testing](../design/testing.md#checking-the-tests)) |
 

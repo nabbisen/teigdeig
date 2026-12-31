@@ -17,7 +17,8 @@ part is a separate matter, and is in `CONTRIBUTING.md`.
 | **The development team** | Implements, tests, verifies, reports | How to write what a handoff describes |
 
 The architect built the foundation, 0.1.0, alone
-([0002](../adr/0002-the-architect-builds-the-foundation.md)). From 0.2.0 on
+([0002](../adr/0002-the-architect-builds-the-foundation.md)). From the next
+milestone on
 the development team implements, and the architect designs and reviews.
 
 ## Which document answers which question
@@ -153,7 +154,10 @@ the work so that one worker holds the trunk at a time.
 ## A release
 
 A milestone is one release, and its tag is its version without a letter in
-front: `0.1.0` ([0017](../adr/0017-schedule-and-versions.md)).
+front: `0.1.0`. What a version means, the list of what a release commit
+contains, how a release is corrected, and how the step to a first major
+version is taken are on the page [versions and releases](releases.md);
+the rules are in [0017](../adr/0017-schedule-and-versions.md).
 
 Before a release:
 
@@ -187,6 +191,7 @@ status.
 | Change a gate, a lint or a check | ✓ | |
 | Accept a known risk, such as an advisory | Records it, with a reason | Where it touches a security boundary |
 | Release: make a tag, publish anything | Prepares | ✓ |
+| A first major version, and every step of an interface from provisional to promised | Prepares, and asks in one sentence | ✓, explicitly and by name; nothing else counts as this decision |
 | Deploy anywhere, or use a service outside the project | | ✓ |
 
 The development team decides none of these. Where a lint, a check or a

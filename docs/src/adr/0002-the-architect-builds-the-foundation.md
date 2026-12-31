@@ -26,7 +26,7 @@ appropriate first implementation.
    one path through every layer, the tools and the gates.
 2. The foundation is the example. Where a later handoff says "as the
    existing code does", it means this code.
-3. From milestone 0.2.0 on, product code is written by the development
+3. From the milestone after the foundation on, product code is written by the development
    team from handoffs. The architect changes product code only for a
    narrow analysis or an emergency that the owner has authorized.
 4. The foundation gets the same scrutiny as any unit: the gates, the

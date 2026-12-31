@@ -1,9 +1,10 @@
 # RFC 002 — The studio's first pages
 
 **Status.** Proposed
-**Tracks.** Milestone 0.2.0. Requirements F-IDN-3, F-IDN-6, F-EDT-1,
-F-EDT-2, F-EDT-4, F-UI-1 to F-UI-6, F-AUD-1, F-AUD-2, Q-SEC-3 to Q-SEC-5,
-Q-ACC-1 to Q-ACC-3, Q-LNG-1 to Q-LNG-4, Q-OPS-1.
+**Tracks.** Milestone *The studio's first pages*. Requirements F-IDN-3,
+F-IDN-6, F-EDT-1, F-EDT-2, F-EDT-4, F-UI-1 to F-UI-6, F-AUD-1, F-AUD-2,
+Q-SEC-3 to Q-SEC-5, Q-UND-1 to Q-UND-12, Q-ACC-1 to Q-ACC-3, Q-ACC-10,
+Q-LNG-1 to Q-LNG-4, Q-LNG-6 to Q-LNG-9, Q-OPS-1.
 **Touches.** `teigdeig-api` and a new crate for pages; the registry and
 the tenant data (one new migration each); the studio Worker; the
 end-to-end gate; new pages of the book.
@@ -11,7 +12,20 @@ end-to-end gate; new pages of the book.
 This RFC is a proposal. It changes a security boundary — it brings
 sessions and the first requests that a browser sends by itself — so its
 acceptance needs the owner's word. Its open questions are listed at the
-end; two of them are open decisions of the project (D-02, D-13).
+end.
+
+**Revised on 2026-12-31**, after the owner's first review. The owner
+decided the languages (English and Japanese) and the level of
+accessibility (WCAG 2.2, level AA), and asked for accessibility and the
+experience of use to be thought through further, for people of every
+kind. The requirements that came of it are in the book — *The people*,
+and *The interface for people*, with the rules Q-UND-1 to Q-UND-13. This
+RFC now says how the first pages keep them. What changed in substance:
+the shape of every page, the words, how an outcome is shown, the time
+limits of a session (the first proposal did not conform to the
+standard), what happens to typed text when a session has ended, how text
+of a tenant is shown inside a page, and how conformance is shown — which
+needs a person.
 
 ## Summary
 
@@ -24,8 +38,8 @@ With the first pages come the things that every later page stands on:
 sessions, protection against forged requests, a record of every change,
 a catalogue of messages, and accessibility that is checked by a gate.
 
-The sign-in stays the one for development. Version 0.2.0 still must not
-be deployed.
+The sign-in stays the one for development. The release of this milestone
+still must not be deployed.
 
 ## Why
 
@@ -60,17 +74,43 @@ be deployed.
   interface for programs.
 - Any new capability of content or publication. The pages show what
   exists.
-- Scripts in the browser. Every page works without any, and 0.2.0 ships
-  none.
+- Scripts in the browser. Every page works without any, and this
+  milestone ships none.
 
 ## Design
 
 ### What a user sees
 
-**Principles.** Less is more: a page shows what its next step needs, and
-nothing else. Acts that differ in effect differ in name and in look. An
-act that cannot be undone asks first, and names the tenant that it
-affects. An error says what happened and what can be done.
+**The rules** are the requirements Q-UND-1 to Q-UND-12: one name for one
+thing; a page says where the person is; a control says in words what it
+does; before an act that the public will see, the page says exactly what
+will change; an outcome is the first thing on the page; nothing typed is
+lost; an error says what happened and what can be done; nothing hurries;
+a list says whether it is complete; the same thing is in the same place;
+the interface is honest; a page works without a script and is small.
+Less is more: a page shows what its next step needs, and nothing else.
+
+**The shape of every page**, in this order, the same everywhere:
+
+1. A link that leads past everything before the content.
+2. The notice of the environment: that this studio is for development
+   and that nothing real belongs in it.
+3. Who is signed in; the way to sign out; the choice of language and of
+   the zone of time.
+4. The tenant that is being worked in, by name — or that none is.
+5. The ways of this tenant: entries, publishing, history, members,
+   activity. Only the ones that the member may use.
+6. The content: **one** main heading. If the page is the outcome of an
+   act, the outcome stands directly under it.
+7. Where to get help, and the identifier of the request.
+
+The title of a page is built the same way everywhere: the outcome if
+there is one, then the page, then the tenant, then the studio — *Not
+published: nothing has changed — Publish — Dovre Bakery — teigdeig
+studio*. It is what a screen reader says first and what a person sees
+among many tabs.
+
+There is no picture in these pages, no icon, and nothing that moves.
 
 **The pages.**
 
@@ -111,20 +151,72 @@ these things to programs; the pages have to say them to people:
   serving one of them again brings it back. The page says so where an
   entry is withdrawn.
 
-**Every page** has: the notice of the environment as its first line —
-that this studio is for development and that nothing real belongs in
-it —; the name of the tenant that is being worked in; the choice of
-language; a way to sign out.
+**How an outcome is shown.** A changing request answers with a redirect
+to a page that shows the result, so that reloading never repeats the
+change. Without scripts nothing can be announced after a page is shown,
+so the outcome *is* the page: in its title, and as the first thing under
+its heading. Each outcome says three things — what happened, whether
+anything changed, what can be done now — and the four outcomes of
+publishing are four different sentences with four different headings,
+never one sentence with a different colour.
+
+**The words.** One name for one thing, in each language. The terms are
+fixed before any sentence is written with them. This table is the
+architect's draft; the Japanese has **not** been read by somebody whose
+language it is, and is not to be used before it has been (D-18).
+
+| English | Japanese (draft) | Means | Never also called |
+|---|---|---|---|
+| tenant | テナント | The organisation that owns the content | account, workspace, organisation |
+| site | サイト | What a tenant publishes to | project |
+| entry | エントリー | One piece of content | post, item, page, document |
+| revision | リビジョン | One saved state of an entry. It never changes | version, draft |
+| save | 保存する | Store a new revision. Nothing public changes | update, submit |
+| mark ready | 公開対象にする | Decide which revision the next release contains. Nothing public changes | approve, stage |
+| publish | 公開する | Build a release from what is marked ready and make it what the public sees | go live, deploy, release (as a verb) |
+| release | リリース | One published state of a site, kept for good | version, snapshot, build |
+| serve an earlier release again | 以前のリリースに戻す | Make an earlier release what the public sees. No entry changes | roll back, restore, undo |
+| history | 公開履歴 | The publications and releases of a site | log |
+| activity | 操作履歴 | The record of who changed what | audit, log |
+| member | メンバー | A person who belongs to a tenant | user |
+| owner, editor, publisher, viewer | オーナー, 編集者, 公開担当者, 閲覧者 | The four roles | admin |
+| sign in, sign out | ログイン, ログアウト | | log on, sign on |
+| public now | 公開中 | What a visitor gets at this moment | live, online |
+
+"Draft" is not a word of the studio: a revision that is not public is
+*not public*, and a revision that is not marked ready is *not marked
+ready*. Those are two different things, and one word for both would be
+misread.
 
 **Addresses.** Pages live beside the interface for programs, which keeps
 its addresses under `/v0`. A page names its tenant by the tenant's slug,
 and an entry by its kind and its slug, as the public addresses do. A slug
 is looked up first and never decides access: membership does, as today.
 
-**Forms.** A form that fails shows what was typed, a summary of the
-problems at the top that leads to each field, and the problem at the
-field. A save that is based on an old revision does not overwrite: the
-page shows that somebody else saved, and both texts.
+**Forms.** One column. A field has its name above it, and under the name
+what it is for and what it may contain — also its longest length, in the
+unit in which it is counted — before anything is typed. That a field must
+be filled in is said in words. A field for something about the person
+says so to the browser. A form that fails shows what was typed, a summary
+of the problems at the top that leads to each field, and the problem at
+the field, in words. A save that is based on an old revision does not
+overwrite: the page shows that somebody else saved, and both texts.
+
+**Nothing typed is lost.** Four things can come between a person and
+their text, and each has an answer:
+
+| What happens | What the person gets |
+|---|---|
+| The form has an error | The form again, with everything that was typed |
+| Somebody else saved in the meantime | Both texts, and nothing overwritten |
+| The request did not arrive | The browser still has the form. A page that was sent twice does its act once |
+| **The session ended while they wrote** | The sign-in page, which says that their text is kept. After signing in: the form again with what was typed, marked as not saved yet. They read it and save |
+
+For the last one, the studio gives what was sent back to the browser
+inside the sign-in page, and takes it back with the sign-in. It is not
+saved on the way: who saves must be somebody who has just signed in and
+has seen what they save. A request that another site started is refused
+before this, signed in or not.
 
 A browser sends the line breaks of a form as a carriage return and a line
 feed, whatever the person typed. The stored text has line feeds only, and
@@ -150,9 +242,20 @@ shows the result, so that reloading never repeats the change.
   to the studio's own hostname, and is not sent with a request that
   another site started: `__Host-` prefix, `Secure`, `HttpOnly`,
   `SameSite=Lax`, `Path=/`.
-- A session ends when the member signs out, 12 hours after signing in, or
-  after 60 minutes without a request — whichever comes first. Ending is a
-  fact in the registry, not the absence of a cookie.
+- A session ends when the member signs out, 24 hours after signing in, or
+  after a time without a request — whichever comes first. That time is 60
+  minutes, and **the person can choose 10 hours instead when they sign
+  in**, on a computer that is their own. Ending is a fact in the
+  registry, not the absence of a cookie.
+- **Why these numbers.** The standard does not allow a limit of time that
+  a person cannot turn off, adjust or extend (WCAG 2.2.1), unless it is
+  longer than 20 hours. A warning shortly before the end, with a way to
+  extend, needs a script, and the pages have none. So the short limit can
+  be adjusted to ten times its length before it is met, which is what
+  the standard asks, and the long limit is longer than 20 hours. The
+  first form of this RFC proposed 12 hours and a fixed 60 minutes; that
+  did not conform. Every page says, beside the way to sign out, after
+  how long without a request the session ends.
 - A session names a principal and nothing else. It holds no tenant, no
   role and no permission: those are read for every request, as today, so
   a change of a role takes effect with the next request.
@@ -203,7 +306,13 @@ cases it covers:
   that the compiler checks.
 - One stylesheet, served by the studio from its own module, under an
   address that contains its digest. No script, no font and no image from
-  anywhere else.
+  anywhere else. It knows *start* and *end* and not left and right; it
+  fixes no size in pixels; it has colours for a light and for a dark
+  setting, and steps aside for colours that the person's system forces;
+  it never removes the outline of the focus.
+- **A page is small.** The HTML of a page and the stylesheet together
+  stay within 64 KiB before compression — a working number, to be set
+  again when the first pages exist. The gate measures every page.
 - The content security policy allows the studio's own stylesheet and
   forms that post to the studio, and nothing else.
 
@@ -212,10 +321,24 @@ cases it covers:
 - Every text that a person reads is a message with an identifier, in one
   file for each language. A test fails when the languages do not have the
   same messages with the same parameters.
-- The language is the member's explicit choice if they made one, otherwise
-  what the browser asks for, otherwise English. Every page states its
-  language.
-- A time is shown in the form of the language, and says its zone.
+- The language is the person's explicit choice if they made one, otherwise
+  what the browser asks for, otherwise English. The choice is on every
+  page, each language under its own name: *English*, *日本語*. It is kept
+  in a cookie of its own, which holds nothing but the choice, so that it
+  also holds on the sign-in page. Every page states its language.
+- A time is shown in the form of the language — the month as a word in
+  English, year, month and day in Japanese — and says its zone. The zone
+  is the person's choice, kept like the language, and UTC until they make
+  one: without a script the studio cannot know the zone of a browser, and
+  it does not guess from where a request comes.
+- A message with a number in it has a form for each case of the language.
+- **Text of a tenant inside a page** — a title, a name, a body — is not
+  text of the studio. It is marked as being of unknown language until
+  content carries its language, so that a screen reader does not read
+  Japanese with an English voice by instruction; it sets its own
+  direction from its first strong character; and it is isolated, so that
+  it cannot change the order of the text around it. Identifiers are
+  marked as not to be translated.
 
 **Every request gets an identifier**, which appears in the log and on an
 error page, so that a report can be matched to what happened.
@@ -232,7 +355,10 @@ New flows of data, and what answers each:
 | Sessions that outlive their reason | A member whose role was taken away keeps acting | Roles are read for each request; sessions end on the server |
 | A sign-in form | Guessing the key | The key has at least 32 characters; the form exists in development only. Limits on the rate come with real sign-in |
 | A page for each address | A page reveals that something exists | "Not yours" and "does not exist" stay one answer, also as pages |
-| Text of one member shown to another, in a page | Characters that cannot be seen, or that change the direction of text, make a name or a title read as something else | Open question 8 |
+| Text of one member shown to another, in a page | Characters that cannot be seen, or that change the direction of text, make a name or a title read as something else | Isolation of every text of a tenant, above. For a text that names something to another person, open question 8 |
+| What was typed, given back through the sign-in page | Another site prepares a text for a member to save | A request from another origin is refused first. The form that comes back says that its content is not saved and was sent before signing in |
+| A cookie for the language and the zone | It is set by another site | It holds one of a fixed list of values and nothing else; a value that is not on the list is ignored |
+| A session that lasts 24 hours, or 10 hours without a request | A computer left open | The long limit is the person's choice, said to be for a computer of their own. Signing out ends the session in the registry |
 | An identifier of a principal passed along by a handler | A handler acts for somebody who did not sign in | The signed-in principal as a proof, above |
 
 The threat model is updated with this RFC: the rows about forged requests
@@ -258,12 +384,16 @@ to mechanisms with tests.
 
 1. The journey — sign in, choose a tenant, write an entry, mark it ready,
    publish, see the history, serve the earlier release again, sign out —
-   can be completed with a keyboard alone, in both languages. *Shown by*
-   the end-to-end gate for the requests, and by a recorded pass by hand.
+   can be completed in both languages: with a keyboard alone; with a
+   screen reader; enlarged to 400 %; at a width of 320 CSS pixels; with
+   colours that the system forces; by speech. *Shown by* the end-to-end
+   gate for the requests, and by the recorded pass by hand of criterion
+   15.
 2. A session has each property of the design. *Shown by* a test for each
    that fails without it: the flags of the cookie, the digest in the
-   registry, both ways of expiring, ending by signing out, a changed role
-   taking effect on the next request.
+   registry, both ways of expiring, the longer limit when it was chosen,
+   ending by signing out, a changed role taking effect on the next
+   request.
 3. A `POST` without the right token, and a `POST` from another origin, is
    refused without changing anything, on every changing address. *Shown
    by* a test that walks all of them.
@@ -273,8 +403,10 @@ to mechanisms with tests.
 5. A value that a tenant wrote is escaped on every page that shows it.
    *Shown by* a test that puts markup into every field and looks at every
    page.
-6. Every page, in both languages, passes the checks of structure and of
-   contrast. *Shown by* the gate.
+6. Every page, in every state that it can be in and in both languages,
+   passes the checks of structure; every pair of colours that the
+   stylesheet uses passes the check of contrast; every page is within its
+   size. *Shown by* native tests and by the gate.
 7. No page loads anything from elsewhere, and the policy forbids it.
    *Shown by* the gate.
 8. Both languages have the same messages; no text of a page comes from
@@ -283,8 +415,10 @@ to mechanisms with tests.
    programs: with two tenants, on every page.
 10. A page cannot be misread in the four ways that the design names: a cut
     list, a failed publication, a release that is served again, an entry
-    that was withdrawn. *Shown by* a native test of each page in each of
-    those states.
+    that was withdrawn. Every outcome of every act is in the title and is
+    the first thing under the heading, and no two outcomes share a
+    sentence. *Shown by* a native test of each page in each of those
+    states.
 11. A text of several lines that is typed into a form is stored with line
     feeds only, and a carriage return that stands alone is refused.
     *Shown by* a test of the form's decoding and by the journey.
@@ -296,19 +430,42 @@ to mechanisms with tests.
 14. The threat model, the reference and the design pages of the book
     match what was built, and a page of the book describes the interface
     for people.
+15. **A person** has gone through every page by the protocol that unit
+    002-01 writes, and the record is in the repository: what was tried,
+    with which tools in which versions, what was found, and what was done
+    about it. The protocol names at least: a keyboard alone; one screen
+    reader on a desktop and one on a telephone; a screen reader that is
+    usual in Japan, for the Japanese pages; 400 %; 320 CSS pixels; forced
+    colours; speech. *This criterion cannot be met by the development
+    team alone* (D-18).
+16. Text that was typed is given back after each of the four things that
+    can come between a person and their text, and is saved by none of
+    them without the person. *Shown by* a test of each.
+17. Every term of the table of words is used for its meaning and for no
+    other, in both languages, and the Japanese has been read by somebody
+    whose language it is. *Shown by* a test over the catalogue for the
+    words that must not be used, and by the reader's record.
+18. Text of a tenant is isolated on every page that shows it: a title
+    written from right to left, and a name with characters that change
+    the direction, leave the text around them as it was. *Shown by* a
+    native test with such texts in every field.
 
 ## Units
 
 | Unit | Delivers | Depends on |
 |---|---|---|
-| 002-01 | The shell of a page: typed text, the stylesheet, the policy, the catalogue in two languages, the choice of language, the notice of the environment, the error pages, the identifier of a request; the first accessibility checks in the gate | — |
-| 002-02 | Sessions: the sign-in page, the cookie, the session in the registry, signing out; the proof of signing in, taken by the use cases that act for a principal; the page *Your tenants* | 002-01 |
+| 002-01 | The shell of a page: its shape, typed text, the isolation of a tenant's text, the stylesheet, the policy, the catalogue in two languages with the table of words, the choice of language and of the zone, the notice of the environment, the error pages, the identifier of a request; the checks of structure, of contrast and of size in the gate; the protocol for the pass by hand | — |
+| 002-02 | Sessions: the sign-in page, the cookie, the session in the registry with both limits, signing out; the proof of signing in, taken by the use cases that act for a principal; the page *Your tenants* | 002-01 |
 | 002-03 | Changing safely: the token, the check of the origin, the record of a change in the same transaction | 002-02 |
 | 002-04 | Pages that read: a tenant, entries, an entry, revisions, history | 002-02 |
-| 002-05 | Pages that write: the decoding of a form, a new entry, saving, marking ready | 002-03, 002-04 |
+| 002-05 | Pages that write: the decoding of a form, a new entry, saving, marking ready; text given back after a session has ended | 002-03, 002-04 |
 | 002-06 | Publishing: what would change, publish, the result, serving a release again, giving up | 002-05 |
 | 002-07 | Members and activity | 002-03, 002-04 |
-| 002-08 | The recorded pass by hand with a keyboard and a screen reader; the pages of the book; the threat model | All |
+| 002-08 | The pass by hand, by a person, and its record; what it found, corrected; the pages of the book; the threat model | All |
+
+The pass by hand is the last unit and should not be the first time that
+a person sees a page: the person of D-18 is asked to look at the shell
+of unit 002-01 as soon as it exists.
 
 The handoff for a unit is written when the units that it depends on are
 on `main`.
@@ -324,7 +481,7 @@ every combination there:
 | The rendered page: its structure, its labels, its texts, its escaping — every page, in both languages | Native tests of the new crate |
 | Cookies, headers, redirects, the policy, the journey | The end-to-end gate, in the local runtime |
 | Contrast of the colours that the stylesheet uses | A check of the gate, from the stylesheet |
-| Whether it reads well; a screen reader; zoom | By hand, once for each release, on the pages with the most on them |
+| Whether it reads well; a screen reader; speech; enlarged; narrow; forced colours | By hand, by a person, before each release that changed a page, on every page |
 
 ## Risks and open questions
 
@@ -340,16 +497,22 @@ every combination there:
    be tried. If not, the local runtime needs HTTPS, or the development
    environment a stated exception. *Tried in unit 002-02; the architect
    decides.*
-3. **The languages** (D-02). The RFC assumes English and Japanese. *The
-   owner decides before acceptance.*
-4. **The level of accessibility** (D-13). The RFC assumes WCAG 2.2, level
-   AA. *The owner decides before acceptance.*
-5. **How structure is checked in the gate.** A checker written with the
-   standard library keeps the tools free of dependencies and sees less
-   than a browser's engine would. *The architect decides with unit
-   002-01.*
-6. **The lifetimes of a session**, 12 hours and 60 minutes, are a
-   proposal without evidence. They are constants in one place.
+3. **The languages**: English and Japanese. *Decided by the owner on
+   2026-12-31 (D-02).*
+4. **The level of accessibility**: WCAG 2.2, level AA. *Decided by the
+   owner on 2026-12-31 (D-13).*
+5. **How structure is checked.** The pages are made by typed code, so
+   most of their structure can be tested natively on what the code
+   builds, before any HTML exists. A checker of the finished HTML written
+   with the standard library keeps the tools free of dependencies and
+   sees less than a browser's engine would; an engine in the gate sees
+   more and is a large dependency. Neither sees what a person does. *The
+   architect decides with unit 002-01.*
+6. **The lifetimes of a session** — 24 hours; 60 minutes, or 10 hours by
+   choice — follow from the standard and from having no script, not from
+   evidence about use. They weigh the person who needs time against the
+   computer that is left open. They are constants in one place, and they
+   are decided again with real sign-in.
 7. **Slugs in addresses.** Kinder to read, and a bookmark breaks when a
    slug changes. Slugs cannot change yet.
 8. **Characters that cannot be seen.** The rule for stored text refuses
@@ -357,13 +520,31 @@ every combination there:
    change the direction of text and characters without width, which
    legitimate text in several languages needs and which can also make one
    name look like another. Refusing them, showing them, or allowing them
-   only in the body of a text are the candidates. *The architect proposes
-   with unit 002-01, together with D-02: the answer depends on the
-   languages.*
+   only in the body of a text are the candidates. *The architect's
+   proposal:* isolate every text of a tenant wherever it is shown, so
+   that it cannot change what stands around it, and refuse nothing in the
+   body of an entry. In a text that names something to another person —
+   the display name of a member — refuse the characters that override or
+   embed a direction, and the ones without width that no script needs to
+   join or to part letters. Japanese needs none of them; Persian and the
+   scripts of India need two, which stay allowed. *To be settled with
+   unit 002-01.*
 9. **Publishing an empty site.** The foundation allows it, because it is
    how a site is emptied. Whether the page asks a second time before it
    does is a question of the design of that page. *Decided with unit
    002-06.*
+
+10. **Who makes the pass by hand, and who reads the Japanese** (D-18).
+    Criteria 15 and 17 cannot be met without them. *The owner decides
+    before acceptance.*
+11. **What was typed, given back through the sign-in page.** The largest
+    form of this milestone is an entry of 60,000 characters, which is
+    within what the studio reads. Whether a browser gives so much back
+    reliably has to be tried. *Tried in unit 002-05.*
+12. **A zone of time without a script.** A person has to choose it from a
+    list. Whether that is acceptable, or whether the tenant should have a
+    zone that its members see first, is a question of the design of that
+    choice. *Decided with unit 002-01.*
 
 ## Evidence
 

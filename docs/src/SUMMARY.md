@@ -17,10 +17,12 @@
 # Requirements
 
 - [Goals and non-goals](product/goals.md)
+- [The people](product/people.md)
 - [Business rules](product/business-rules.md)
 - [Requirements](requirements/index.md)
   - [Functional requirements](requirements/functional.md)
   - [Quality requirements](requirements/quality.md)
+  - [The interface for people](requirements/interface.md)
   - [Open decisions](requirements/open-decisions.md)
 
 # Design
@@ -33,6 +35,7 @@
 - [Security and the threat model](design/security.md)
 - [Testing](design/testing.md)
 - [Validation: what was tried](design/validation.md)
+- [The platform's plans](design/platform-plans.md)
 
 # Decisions
 
@@ -54,10 +57,12 @@
   - [0015 — Gates and tools](adr/0015-gates-and-tools.md)
   - [0016 — The provisional public contract](adr/0016-provisional-public-contract.md)
   - [0017 — Schedule and versions](adr/0017-schedule-and-versions.md)
+  - [0018 — The baseline needs no payment](adr/0018-the-baseline-needs-no-payment.md)
 
 # Project
 
 - [Development](project/development.md)
 - [How the project works](project/process.md)
 - [Roadmap](project/roadmap.md)
+- [Versions and releases](project/releases.md)
 - [Departures from the starting documents](project/departures.md)

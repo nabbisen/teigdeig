@@ -16,7 +16,7 @@ every release.
 | A tenant's published site | Its integrity is the tenant's public face |
 | The link between a hostname and a site | Whoever controls it controls what a domain shows |
 | Memberships and roles | They are the tenant's control over itself |
-| The platform's bill | Every request and every read is paid for |
+| The platform's bill, or its allowance | On a paid plan every request and every read is paid for. On the baseline without payment ([0018](../adr/0018-the-baseline-needs-no-payment.md)) nothing is billed, and the allowance of a day can be used up by anybody: then every site stops until midnight UTC |
 
 ## Who is not trusted
 

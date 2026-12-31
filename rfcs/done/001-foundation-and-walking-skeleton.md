@@ -96,7 +96,7 @@ configuration makes a deployed Worker refuse every request.
 
 - **A phase of discovery and a proof of concept first**, as the starting
   documents propose. The questions that it would answer on the platform
-  are kept, as milestone 0.3.0; the questions about the market are the
+  are kept, as the milestone *Evidence on the real platform*; the questions about the market are the
   owner's. See `docs/src/project/departures.md`.
 - **An existing content management system as the core.** Decision record
   0004.
@@ -135,7 +135,8 @@ for the development team, which is a reading and not a change:
 
 - **The platform was not tried.** Everything was run in the local runtime.
   What was observed there and what still has to be confirmed on a real
-  account is listed in `docs/src/design/validation.md`. Milestone 0.3.0
+  account is listed in `docs/src/design/validation.md`. The milestone
+  *Evidence on the real platform*
   exists for this. In particular, what the native tests prove is proved
   on stand-ins for the stores; the adapters keep the same contracts in
   the local runtime, and that has to be shown again on the platform.
@@ -224,7 +225,8 @@ places.
 
 ### What the evidence does not cover
 
-- **The real platform.** Nothing ran on an account. Milestone 0.3.0.
+- **The real platform.** Nothing ran on an account. The milestone
+  *Evidence on the real platform*.
 - **Time and cost.** Nothing was measured but the size of the modules.
 - **A reader who will build on it.** Unit 001-01.
-- **A reviewer from outside the project.** Milestone 0.9.0.
+- **A reviewer from outside the project.** The milestone *Hardening*.

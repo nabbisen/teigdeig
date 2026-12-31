@@ -22,7 +22,7 @@ Open for review. Nobody builds these yet.
 
 | ID | Title | Milestone |
 |----|-------|-----------|
-| 002 | [The studio's first pages](./proposed/002-the-studios-first-pages.md) | 0.2.0 |
+| 002 | [The studio's first pages](./proposed/002-the-studios-first-pages.md) | *The studio's first pages* |
 
 ### Implemented
 

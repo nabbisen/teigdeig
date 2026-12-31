@@ -20,7 +20,9 @@ An earlier state of this page said that the studio needs the platform's
 paid plan. That was a conclusion without evidence, and its first half was
 wrong: the limit of 50 is for calls to addresses elsewhere, of which the
 studio makes none. The rows about calls and about processor time below
-say what the documentation says and what is not known.
+say what the documentation says and what is not known. What each part of
+the platform asks payment for is on a page of its own: [the platform's
+plans](platform-plans.md).
 
 | Fact | Where | Used by |
 |---|---|---|
@@ -152,9 +154,17 @@ Leaving the optimizer out costs under 2 % of the compressed size, which is
 what the platform counts. Both modules are far below the platform's limit
 and below the project's own budgets of 256 KiB and 512 KiB compressed.
 
-**Not measured:** time. Nothing here says how long a request takes or how
-much CPU it uses. The local runtime is not the platform, and a number from
-it would only look like knowledge.
+**Not measured: processor time.** Nothing here says how much CPU a
+request uses. The local runtime does not report it, and it is not the
+platform.
+
+**Measured once, as a bound and not as a result:** the time from sending
+a request to having its answer in the local runtime, with its stores
+included, on the machine of the kickoff. An ordinary request of either
+Worker took under 2 ms; a publication took from 13 ms for one entry to
+215 ms for 200 entries of 6.2 MB together. The table, and what may and
+may not be concluded from it, is on [the page of
+plans](platform-plans.md#processor-time-not-known).
 
 ## Not validated
 

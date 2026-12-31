@@ -8,7 +8,28 @@ front.
 
 ## Unreleased
 
-Nothing yet.
+Nothing that changes what teigdeig does. The work since 0.1.0 is design
+and rules:
+
+**For developers**
+
+- The `policy` gate has a tenth check, `release`: the version of the
+  workspace is three numbers, of the major version that the owner
+  decided, and agrees with this file; and the migrations that 0.1.0
+  released are as they were released. A schema changes by a new file.
+
+**In the documentation**
+
+- The roadmap names milestones and no longer gives each a fixed number;
+  series 0 does not end at 0.9.0; a first major version is the owner's
+  explicit decision and is not on the schedule. A page says what every
+  number of the project means and how a release is made.
+- The languages of the studio (English and Japanese) and the level of
+  accessibility (WCAG 2.2, level AA) are decided. Two pages say who
+  teigdeig is for, and what an interface owes them.
+- What the platform gives without payment and what it does not, part by
+  part. An earlier statement, that the studio needs a paid plan, was
+  corrected before the release.
 
 ## 0.1.0 — 2026-12-31
 

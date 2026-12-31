@@ -15,6 +15,12 @@ table for it, the name is the same.
 : The part of the system where members write content and publish. It runs
   in the `studio` Worker.
 
+**Baseline**
+: What teigdeig needs in order to work, on an account of the provider
+  that has no method of payment. What cannot be had so is a capability
+  that an operator turns on. Proposed in
+  [0018](../adr/0018-the-baseline-needs-no-payment.md).
+
 **Bucket of published releases**
 : The object store that holds everything the public can read, and nothing
   else. See [its layout](published-layout.md).
@@ -99,6 +105,11 @@ table for it, the name is the same.
 **Member**
 : A principal with a role in a tenant.
 
+**Milestone**
+: One step of the schedule: a purpose, and exit criteria that can be
+  checked. It is known by its name, and gets a version when its release
+  is prepared ([versions and releases](../project/releases.md)).
+
 **Operator**
 : A principal who runs the platform: creates tenants, binds hostnames. An
   operator is not a member of any tenant and has no permission on content.
@@ -165,6 +176,11 @@ table for it, the name is the same.
 : The description of a kind of content: its fields, and the rules for
   each. A version of a schema never changes.
 
+**Series 0**
+: Every version whose first number is 0. Nothing is promised to stay
+  compatible, and the series has no end of its own: after 0.9.0 comes
+  0.10.0. It ends by the owner's explicit decision and by nothing else.
+
 **Session**
 : A proof of access together with where the tenant's data lives: what a
   request to a tenant's address works with. It is made in one place, from
@@ -189,3 +205,7 @@ table for it, the name is the same.
 **Tenant data**
 : What a tenant made: entries, revisions, publications, releases. It lives
   apart from the registry.
+
+**Visitor**
+: Somebody who reads a tenant's site. A visitor never meets teigdeig and
+  is the person it is all for ([the people](../product/people.md)).

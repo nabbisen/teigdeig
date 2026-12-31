@@ -54,7 +54,11 @@ roadmap has to pay before the first real tenant. A requirement that is
 - [Functional requirements](functional.md) — what the system does, by
   capability.
 - [Quality requirements](quality.md) — security, reliability, speed, cost,
-  accessibility, languages, operation, and the engineering itself.
+  being understood, accessibility, languages, operation, and the
+  engineering itself.
+- [The interface for people](interface.md) — what the requirements about
+  being understood, accessibility and languages mean, why, and how each
+  is shown to hold. [The people](../product/people.md) says for whom.
 - [Open decisions](open-decisions.md) — what is not decided, who decides,
   and which work waits for it.
 
@@ -67,6 +71,13 @@ A requirement changes through an RFC, like the design. The RFC that
 implements a requirement names it; the RFC's acceptance criteria say how
 it is checked; and when the work is released, the state here changes in
 the same change. An identifier is never given to another requirement.
+
+Two things change a requirement without an RFC of their own. An answer of
+the owner to [an open decision](open-decisions.md) changes the standing
+of the requirements that waited for it, in the change that records the
+answer. And a requirement that is not built yet can be written down, as a
+working assumption, together with the proposal of the RFC that names it:
+it becomes firm when that RFC is accepted.
 
 ## From a requirement to its proof
 

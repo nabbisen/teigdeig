@@ -39,7 +39,9 @@ output more than anything else
 
 *Working assumption*, until that decision: the people who use the studio
 are **not developers** — editors and administrators of small
-organisations, working in a browser. The people who run the platform are a
+organisations, working in a browser. Beyond this nothing may be assumed
+about them, nor about the visitors of their sites
+([the people](people.md)). The people who run the platform are a
 **small team**. The foundation is built for both: an interface that cannot
 be misread matters as much as a correct one, and whatever needs an
 operator's attention is a cost.
@@ -57,8 +59,9 @@ operator's attention is a cost.
 | G5 | A tenant's site is reachable under the tenant's own domain | Established |
 | G6 | A tenant can shape what it publishes — the kinds of content, their presentation — without code of its own | Established as a direction; its extent is open |
 | G7 | A tenant can take its content elsewhere, in a documented form that needs no teigdeig to read | Established |
-| G8 | The studio is accessible: usable with a keyboard, with a screen reader, on a small screen | Established; the level to be verified against is a working assumption (WCAG 2.2, level AA) |
-| G9 | The studio speaks the user's language, and content can be in languages other than the studio's | Established as a direction; which languages is open |
+| G8 | The studio is accessible: usable with a keyboard, with a screen reader, on a small screen | Established; verified against WCAG 2.2, level AA, by the owner's decision of 2026-12-31 |
+| G9 | The studio speaks the user's language, and content can be in languages other than the studio's | Established; English and Japanese first, by the owner's decision of 2026-12-31 |
+| G18 | What a tenant publishes reaches every visitor who could read it: the platform loses nothing that an accessible page needs, and leads members towards it | Working assumption, from the owner's remark that members and visitors are of every kind ([the people](people.md)) |
 
 ### For the platform
 
@@ -69,6 +72,7 @@ operator's attention is a cost.
 | G12 | The cost of serving a tenant is known, bounded and attributable to that tenant | Established |
 | G13 | The platform starts with tens of tenants and reaches thousands without being redesigned | Established as a baseline for design, not as a forecast |
 | G14 | What the platform claims about itself is true and can be shown | Established |
+| G19 | The platform can be run without paying its provider, and without giving it a method of payment: at a small scale, and with stated limits | Established as a direction by the owner on 2026-12-31; the wording is proposed in [0018](../adr/0018-the-baseline-needs-no-payment.md) |
 
 ### For the project
 

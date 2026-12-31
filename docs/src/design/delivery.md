@@ -149,6 +149,11 @@ A request that is answered with a document makes **four reads** of the
 object store: the binding, the pointer, the manifest and the document. A
 304 makes three.
 
+This section is the arithmetic of **paid operation**: what growing costs.
+What the platform gives without payment, and where a release could be
+kept on an account that cannot be billed, is on [the page of
+plans](platform-plans.md).
+
 With the platform's list prices, checked on 2026-12-31 — 0.30 USD for a
 million requests to a Worker, 0.36 USD for a million reads of the store:
 
