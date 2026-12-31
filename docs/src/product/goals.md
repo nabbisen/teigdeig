@@ -35,7 +35,9 @@ Each statement has a standing:
 **Open.** The first customer and the first job that teigdeig does for them
 are not decided, and the decision shapes the content model and the public
 output more than anything else
-([decision D-01](../requirements/open-decisions.md)).
+([decision D-19](../requirements/open-decisions.md)). What the public gets is
+decided as a direction (D-01): structured content always, and pages baked
+at publication.
 
 *Working assumption*, until that decision: the people who use the studio
 are **not developers** — editors and administrators of small

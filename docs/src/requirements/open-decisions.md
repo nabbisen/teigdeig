@@ -18,67 +18,31 @@ whose design cannot be finished without the answer.
 
 | # | Decision | Needed before | The architect recommends |
 |---|---|---|---|
-| D-01 | The first customer, and what the public gets | *Content model and workflow* | Structured content, and pages baked at publication from presentations that the platform makes; confirm with a few candidate tenants first |
 | D-03 | Roles, and the steps before publication | *Identity and membership* | Keep few roles on stable permissions; no step of review at first |
 | D-04 | How people sign in | *Identity and membership* | No passwords of our own; an RFC compares the rest |
 | D-05 | Which kinds of hostname | *Hostnames and delivery* | A name under the platform's domain for everybody, and a subdomain of the tenant's own |
-| D-06 | The platform's own domain, and an account that is not production | *Evidence on the real platform* | An account without a method of payment, used for nothing else and reached only from continuous integration; a domain for the platform |
 | D-07 | The commercial model | *Operations* | Build limits as a mechanism of their own; decide plans later, as data |
 | D-08 | Contributions from outside | The first contribution | Decide before inviting any |
 | D-09 | What the site of a suspended tenant shows | *Hostnames and delivery* | It depends on the reason: taken down at once for security, never silently for money |
 | D-10 | Where the data of a tenant lives | The first real tenant | Decide by an RFC with measurements |
 | D-12 | Which laws apply, and where data may be | *Identity and membership* | Name the first jurisdictions; until then keep no personal data beyond a name |
 | D-14 | Promises of availability and support | The first paying tenant | None before measurements exist |
-| D-15 | One site for a tenant, or several | *Content model and workflow* | One, unless D-01 says otherwise |
+| D-15 | One site for a tenant, or several | *Content model and workflow* | One, unless D-19 says otherwise |
 | D-16 | How soon a publication must be seen everywhere | *Hostnames and delivery* | Within a stated, short time; at once for an emergency withdrawal |
-| D-17 | Whether real tenants come before a first major version | The first real tenant | Yes: a pilot by invitation in series 0, on stated terms |
-| D-18 | Who tries the pages with assistive technology, and who reads the Japanese as their own language | *The studio's first pages* | A person for each, named before the pages are built |
+| D-18 | Who tries the pages with assistive technology, and who reads the Japanese as their own language. **The rule is accepted; nobody is named** | The first Japanese sentence; the end of *The studio's first pages* | The owner names a person for each |
+| D-19 | The first customer | *Content model and workflow* | The owner names candidate tenants, or who speaks with them; the architect supplies the questions |
+| D-20 | The account and the domain for the trials | *Evidence on the real platform* | An account without a method of payment or a subscription; a domain that is used for nothing else, or none yet |
+| D-21 | The first real tenant: that it happens, for whom, on which terms, on which installation | The first real tenant | Not before *Operations* and *Hardening* |
+| D-22 | Who reviews independently — security, penetration, accessibility — and what it may cost | *Hardening* | Decide before *Operations* ends |
 
-The numbers D-02, D-11 and D-13 are [decided](#decided).
+The numbers D-01, D-02, D-06, D-11, D-13 and D-17 are [decided](#decided).
+Three of them were decided as a rule or a direction, and what each left
+open has a number of its own: D-19, D-20 and D-21.
 
-Nothing else waits for the owner's word at the moment: the owner
-authorized [the schedule and the versions](../adr/0017-schedule-and-versions.md),
+The owner authorized [the schedule and the versions](../adr/0017-schedule-and-versions.md),
 [the roadmap](../project/roadmap.md) with its first two milestones, [the
 baseline without payment](../adr/0018-the-baseline-needs-no-payment.md)
 and RFC 002 on 2026-12-31.
-
-## D-01 — The first customer, and what the public gets
-
-**The question.** For whom is teigdeig built first, and what is the thing
-they get: structured content that a program reads, web pages that a person
-reads, or both?
-
-**Why it matters.** It decides the content model, whether the platform
-renders pages at all, how much presentation a tenant can shape, which
-kinds of media matter, and whether search, private delivery or several
-sites are in scope. The starting documents name seven kinds of customer
-and four ways to position the product, and choose none.
-
-**What is built.** Published content is JSON documents under a provisional
-contract. The release format does not care what a document is: a page is
-another document with another type.
-
-**Options.**
-
-1. *Structured content only.* The tenant, or somebody working for the
-   tenant, builds whatever shows it. Mostly built. It needs a developer on
-   the tenant's side.
-2. *Pages too, baked at publication.* A publication renders pages from the
-   tenant's content with a presentation that the platform provides and the
-   tenant configures. A page is then a document of a release like any
-   other: immutable, verified, taken back with its release. No rendering
-   happens when a visitor asks.
-3. *Pages rendered when a visitor asks.* More flexible, and it puts
-   computation and failure on the public path.
-
-**Recommendation.** Option 2 as the direction, built after the content
-model, with option 1 always available. It fits the idea — content is
-*baked* — and it serves tenants who have no developer, which is what the
-working assumption about the users says. It is also the largest single
-piece of work on the way to a first major version, which is why it should
-be confirmed with a handful of candidate tenants before it is designed.
-Option 3 is not recommended: it gives up what makes the public side
-simple.
 
 ## D-03 — Roles, and the steps before publication
 
@@ -145,48 +109,6 @@ no payment ([0018](../adr/0018-the-baseline-needs-no-payment.md)). Option
 2 as a capability that an operator turns on. Option 3 when a paying need
 for it exists, or when the trial on the real platform shows a way that does not
 need the larger plan.
-
-## D-06 — The platform's own domain, and an account that is not production
-
-**The question.** Under which domain does the platform itself live — the
-studio, and a name for every tenant — and on which account can it be
-tried?
-
-**Why it matters.** Everything on the [validation
-page](../design/validation.md) under "not validated" waits for an account.
-So does every number about speed and cost.
-
-**What the owner said**, on 2026-12-31: accounts exist; the project is
-not to rest on paid operation; is an account with billing needed at all?
-
-**What was found**, part by part, with its sources: [the platform's
-plans](../design/platform-plans.md). In short: the Workers and the
-databases need no method of payment. Two things do: the store in which
-releases are kept today, and a tenant's own domain. A name for every
-tenant under the platform's domain needs neither — it needs a domain.
-
-**Recommendation.**
-
-- An account that is used for nothing else and has **no method of
-  payment**. What the design must change so that everything runs there is
-  the work of *Evidence on the real platform* ([0018](../adr/0018-the-baseline-needs-no-payment.md)).
-- Deployments to it happen only from continuous integration, on a manual
-  start, with a token that can do nothing outside that account. Nobody
-  deploys from a desk, and no agent of the project holds a credential.
-- A domain for the platform, registered somewhere else and added to that
-  account — bought through the provider, it would put a method of
-  payment on the account. Without a domain, the platform has one
-  hostname for each Worker and cannot give a tenant a name.
-- How the studio is reached on that account. Its only sign-in is the one
-  for development, which is not security. The architect's proposal: the
-  studio is deployed there only for the length of a measurement, with a
-  key that is made for that run and thrown away, and holds nothing real;
-  the RFC of the milestone says exactly how.
-
-**What the owner's answer has to say.** Which account; which domain, or
-that there is none yet; and whether a tenant's own domain may be tried on
-that account, which needs payment information there, or is left untried
-for now.
 
 ## D-07 — The commercial model
 
@@ -290,7 +212,7 @@ keep the promise. A promise is then a decision about cost.
 **What is built.** The model has sites, and every address of the studio
 names one. A tenant gets exactly one, and it can have several hostnames.
 
-**Recommendation.** One, until D-01 says that tenants with several sites —
+**Recommendation.** One, until D-19 says that tenants with several sites —
 an agency, an organisation with several publications — are the first
 customers.
 
@@ -311,32 +233,6 @@ before. How long that may be is a promise to tenants.
 — for ordinary publications, and a separate path that takes effect at once
 for withdrawing something in an emergency.
 
-## D-17 — Whether real tenants come before a first major version
-
-**The question.** Is the first real tenant the first user of 1.0.0, or
-may real tenants use a version of series 0?
-
-**Why it matters.** The two are different steps
-([the roadmap](../project/roadmap.md), *Thresholds*). If the first real
-tenant must wait for 1.0.0, then the promises of 1.0.0 are made before
-anybody has used the product for real. If real tenants may come earlier,
-they use a product that promises no compatibility, and must be told so.
-
-**Options.**
-
-1. *Real tenants only from 1.0.0.* Simple to explain. Every promise is
-   made on tests and reviews alone.
-2. *A pilot in series 0*: a few tenants, by invitation, on stated terms —
-   that interfaces may change, that their content can be exported at any
-   time, and that the platform carries their data through every change.
-   1.0.0 is decided afterwards, on what the pilot showed.
-
-**Recommendation.** Option 2. What must be true before the first real
-tenant is the same in both — independent reviews, export, a rehearsed
-restore, the laws known — and is listed in the roadmap. The difference is
-only whether the promises of compatibility are made before or after real
-use, and after is the better time to make a promise.
-
 ## D-18 — Who tries the pages with assistive technology, and who reads the Japanese
 
 **The question.** Two things in *The studio's first pages* need a person,
@@ -354,11 +250,144 @@ second, the Japanese of the studio is a translation that nobody checked.
 for it. The independent audit before the first real tenant is a separate
 matter, and is not a substitute: it comes once and late.
 
-**Recommendation.** A named person for each, before the pages are built,
-because both give the most when they see the first page and not the
-last. The architect prepares what they need: a protocol for the pass,
-with what to try and what to record; and the table of terms, to be read
-before any sentence is written with them.
+**What is decided, and what is not.** The owner accepted the rule on
+2026-12-31: one person makes the pass by hand; one person who reads
+Japanese as their own language reads the words; the owner names each;
+and the independent audit before the first real tenant replaces neither.
+**Nobody is named. No pass is arranged, and no Japanese text has been
+read by anybody whose language it is.** The entry stays open until both
+names exist.
+
+**When each is needed.**
+
+**Both are named before the pages are built**: that is the recommendation
+that the owner accepted. The first unit of RFC 002 that makes a page is
+not handed over before. The reading of the foundation by the development
+team does not wait for it.
+
+- *The reader of the Japanese* reads the table of words of RFC 002
+  before any sentence is written with it.
+- *The person of the pass by hand* looks at the first shell of a page
+  as soon as it exists, and does the pass in the last unit of RFC 002.
+
+**It is a standing duty, not one visit.** The pass is due before every
+release that changed a page ([the interface for
+people](interface.md#how-conformance-is-shown)); a release that changed a
+page and has no pass waits. If D-01's pages for visitors are built, each
+presentation needs the pass too.
+
+**The two roles touch.** The Japanese pages are tried with a screen
+reader that is usual in Japan, so whoever makes that part of the pass
+understands Japanese.
+
+**What the architect prepares.** A protocol for the pass, with what to
+try and what to record. The table of words, each with the sentence that
+it stands in. And — because the pages run on a developer's machine only —
+a way to look at every page without building the project: every page, in
+every state and both languages, as files that open in any browser (unit
+002-01 of RFC 002 delivers them). **The journey itself needs a running
+studio, and where the person gets one is part of the answer**: on a
+machine of their own, or on the account of the trials.
+
+**What the owner's answer has to say.** Two names — the owner's own
+counts, said in the owner's words — and whether somebody may be engaged
+for payment.
+
+## D-19 — The first customer
+
+**The question.** For whom is teigdeig built first? It was the first half
+of D-01, whose second half — what the public gets — is
+[decided](#decided) as a direction.
+
+**Why it matters.** The direction that was decided still has to be
+confirmed with the people it is for, before pages are designed. And the
+first customer decides what D-01 left exploratory: how much of a
+presentation a tenant can configure, which kinds of media matter, and
+whether search, private delivery or several sites are in scope. The
+starting documents name seven kinds of customer and four ways to position
+the product, and choose none.
+
+**What the owner's answer has to say.** Candidate tenants by name, or who
+speaks with them; and whether the level of accessibility that was decided
+for the studio (D-13) is also the level for the pages that visitors get.
+The architect supplies the questions to ask them.
+
+## D-20 — The account and the domain for the trials
+
+**The question.** Which account, and which domain? D-06 decided *how*
+trials reach the real platform ([decided](#decided)). It could not decide
+with what: those are facts that only the owner has.
+
+**What the owner's answer has to say.**
+
+1. **Which account.** It has no method of payment and no subscription —
+   the architect does not know whether the owner's accounts do — it is
+   used for nothing else, and the owner is its only member.
+2. **Which domain, or that there is none yet.** On the provider's free
+   plan a domain is added whole: all of its name servers move to the
+   provider, and a part of a domain cannot be delegated without the plan
+   for enterprises. **A domain that the owner already uses for something
+   else is therefore not suitable.** It is registered elsewhere than at
+   the provider. Without a domain the trials still run, on the one name
+   that each Worker gets, and nothing about names for tenants can be
+   tried.
+3. **Whether a tenant's own domain may be tried** on that account, which
+   needs payment information there, or is left untried for now.
+
+**What the owner does, and nobody else can.** Create the token and the
+protected environment on the host of the repository, from a checklist
+that the architect writes with the RFC of the milestone: what the token
+may do and until when; that only the trunk deploys; that a run needs the
+owner's approval.
+
+## D-21 — The first real tenant
+
+**The question.** D-17 decided that real tenants *may* come before a first
+major version, as a pilot ([decided](#decided)). It started none. That it
+happens, for whom, on which terms and on which installation is [a
+threshold of the roadmap](../project/roadmap.md), and it is taken by the
+owner in words that name the tenant.
+
+**When it can be asked.** When every condition that the roadmap lists
+before a first real tenant is met with evidence. As the milestones stand,
+export and a rehearsed restore come with *Operations* and the independent
+reviews with *Hardening*: **a pilot is not early**. It follows those two.
+
+**What the architect supplies then.** The evidence for each condition,
+and a draft of the terms. The terms say at least: that interfaces may
+change; that the tenant's content is exported on request and never
+withheld; that the platform carries the tenant's data through every
+change of teigdeig; what is not promised — availability, support; what is
+kept about people; whether anything is charged (D-07 is open); and how
+the pilot ends. A
+term that is given to a tenant is a promise of the installation that
+serves it, not of a version of teigdeig
+([0017](../adr/0017-schedule-and-versions.md), rule 12).
+
+**Also to be answered then:** whether the pilot runs on the baseline
+without payment, which does not promise to stay up
+([0018](../adr/0018-the-baseline-needs-no-payment.md)), or on a paid
+plan; and who operates it. D-06 covers trials only.
+
+## D-22 — Who reviews independently, and what it may cost
+
+**The question.** Three things have to be done by somebody who did not
+build teigdeig, before the first real tenant: a review of security, a
+test of penetration (Q-SEC-14), and an audit of accessibility with people
+who use assistive technology every day (Q-ACC-6). Who does them, and may
+they cost money?
+
+**Why it matters.** The project does not rest on paid operation
+([0018](../adr/0018-the-baseline-needs-no-payment.md)); that record is
+about the provider of the platform, and says nothing about paying a
+person for a review. Nobody is named for any of the three, and none can
+be done by the development team or by the architect, who are language
+models and who built what is to be reviewed.
+
+**Recommendation.** Decide before *Operations* ends, so that *Hardening*
+does not begin with a search. A review by a second automated reader is
+worth doing and is done at every release; it is not what these three
+requirements mean.
 
 ## How a decision is taken
 
@@ -371,9 +400,49 @@ number is never given to another decision.
 
 | # | Decision | The owner's answer | When | Where it lives now |
 |---|---|---|---|---|
+| D-01 | What the public gets | "Accepted as recommended." Structured content, always. As the direction: pages baked at publication from presentations that the platform makes and the tenant configures; nothing is rendered when a visitor asks. It is a direction: the design is an RFC, and no milestone is authorized by it. Who the first customer is stays open as D-19 | 2026-12-31 | [Goals](../product/goals.md); the roadmap, *What visitors get* |
 | D-02 | The languages of the studio | English and Japanese, from the first page. Which languages content can be in is a separate matter, and is not limited by this | 2026-12-31 | [Q-LNG-3](quality.md#languages); [the interface for people](interface.md#languages) |
+| D-06 | How trials reach the real platform | "Accepted as recommended." On an account with no method of payment that is used for nothing else. Deployments only from continuous integration, started by hand, with a token that can do nothing outside that account; nobody deploys from a desk, and no agent of the project holds a credential. A domain, if there is one, is registered elsewhere than at the provider. The studio is up only for the length of a run, with a key made for that run. Which account and which domain stay open as D-20 | 2026-12-31 | The roadmap, *Evidence on the real platform*; [0018](../adr/0018-the-baseline-needs-no-payment.md) |
 | D-11 | Licences that dependencies may have | The five that the `deny` gate allows: Apache-2.0, MIT, BSD-3-Clause, Unicode-3.0 and Zlib. Another licence needs the owner's word | 2026-12-31, with the release of 0.1.0 | `deny.toml`; [how the project works](../project/process.md#what-needs-whose-word) |
 | D-13 | The level of accessibility | WCAG 2.2, level AA, for the studio | 2026-12-31 | [Q-ACC-1](quality.md#accessibility); [the interface for people](interface.md#accessibility) |
+| D-17 | Whether real tenants may come before a first major version | "Accepted as recommended." They may: a pilot in series 0, by invitation, on written terms; a first major version is decided afterwards, on what the pilot showed. **This allows a pilot to be proposed. It starts none**: the first real tenant is a threshold of its own, D-21 | 2026-12-31 | The roadmap, *Thresholds* |
+
+**About D-01, D-06 and D-17.** The owner accepted the three
+recommendations in one answer, and asked that each be verified before it
+was recorded. They were read by a reviewer who had not written them.
+Each held as a rule or a direction, and none answered the "who" or
+"which" in its title; recorded under their old titles they would have
+read as complete. So each is recorded here for exactly what it decides,
+and what it leaves open has a number of its own. D-18 was accepted in the
+same answer and stays open: its rule is accepted, and its question —
+who — is not answered.
+
+**What D-01 commits to, and what it does not.** The direction rules out
+rendering on request. **The architect reads it as also ruling out a
+tenant's own markup and code** — "the platform provides and the tenant
+configures" — because then nothing needs to be cleaned, and a tenant's
+page cannot attack the studio beside it. That reading is not in the
+words that the owner accepted, and the RFC of the pages has to put it
+to the owner. It does
+not decide the design. Known to follow, and left for the RFC: a corrected
+presentation reaches a site only with its next publication, because a
+published release never changes; a change of configuration bakes every
+page again, inside the limits of a publication; every presentation needs
+its own pass by hand; and the addresses of pages become something that
+visitors link to, which the provisional contract does not cover yet.
+
+**What D-06 does not carry.** Running the studio or the probe on a real
+account changes a rule of [the development sign-in](../adr/0014-development-sign-in.md),
+which hands its key to the local runtime only, and a sentence of the
+threat model, which says that the probe is never deployed. That is a
+change at a security boundary. It is made by the RFC of the milestone,
+as an amendment of that record, and needs the owner's word there. The
+RFC also has to answer what the independent reading found missing: that
+a Worker gets a public name by default, which has to be switched off;
+that the key of a run carries an end that the Worker enforces, so that a
+run that dies leaves nothing open; that the key never appears in a log;
+what the token may do and when it ends; and that a run ends by listing
+what is left on the account.
 
 **About D-02 and D-13.** The owner accepted both and added that
 accessibility and the experience of use need more thought than a level

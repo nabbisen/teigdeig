@@ -141,8 +141,10 @@ not call it.
 
 ## Before anything is deployed
 
-The list of what must exist before a real tenant, in the order of [the
-roadmap](../project/roadmap.md):
+What must exist before a real tenant, as far as it is security, in the
+order of [the roadmap](../project/roadmap.md). The whole list — with
+export, the laws, the provider's terms and the audit of accessibility —
+is in the roadmap, under *Thresholds*, and that one counts:
 
 1. Real sign-in and sessions, with protection against forged requests.
 2. An audit log of every change of access and every publication.

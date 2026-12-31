@@ -61,7 +61,12 @@ around them that compiles.
    a frame, headings, lists, links, a form and its fields.
 3. **A page gets text in two kinds only**: a message of the catalogue,
    and a value from data. Among elements, a value from data is always
-   written escaped and isolated; in an attribute, escaped.
+   written escaped and isolated by its own element. Where no element can
+   stand — in the title of a page, in an attribute — it is escaped and
+   isolated by the two characters that Unicode has for it (U+2068 and
+   U+2069), after the characters that embed, override or isolate a
+   direction (U+202A to U+202E, U+2066 to U+2069) are left out of that
+   copy: an element ends what they begin, and here nothing would.
 4. **A value from data is made from a value of the domain**, not from a
    string: from a title, a name, a short name, a body, a number, a time.
    The conversions are in one module, and the check of the `policy` gate
@@ -69,9 +74,12 @@ around them that compiles.
    where a value for a page may be made.
 5. **What cannot be built cannot be wrong**: a field takes its label,
    its hint and its possible error when it is made; a control exists
-   only inside a form; a form takes its address from a list of the
-   studio's own; a frame takes its title, its language and its one main
-   heading.
+   only inside a form, and a form has one button, its own; a form takes
+   its address from a list of the studio's own, and writes its hidden
+   values — its token, its key, what it was shown — itself: a page
+   cannot add one. One form can carry another, whole and unchanged: the
+   sign-in page, when it gives a form back; a frame takes its title, its language and its one
+   main heading.
 6. **The details of HTML that bite are the builder's, with a test
    each**: the escaping of text and of attributes; the body of a text
    field, which is escaped like any text and keeps a leading line break;

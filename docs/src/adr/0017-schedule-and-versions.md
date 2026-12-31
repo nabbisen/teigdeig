@@ -80,7 +80,10 @@ Three misreadings have to be made impossible:
     breaks something that worked is allowed, and is named as such in the
     changelog, with what a user of the earlier version has to do. The
     only things that are promised are the interfaces that the owner
-    promised by name (rule 17). Today: none.
+    promised by name (rule 17). Today: none. A term that is given to a
+    tenant — in a pilot, for example, that its data is carried through
+    every change — is a promise of the installation that serves that
+    tenant, made by whoever runs it. It is not a promise of a version.
 
 ### The first major version
 

@@ -54,7 +54,7 @@ release* here.
 | Hostnames and delivery | Every tenant has a name of its own; the public side is fast and cheap | Outlined | (0.5.0) |
 | Content model and workflow | Tenants shape their own kinds of content | Outlined | (0.6.0) |
 | Media | Images and files | Outlined | (0.7.0) |
-| What visitors get | A tenant without a developer has pages that its visitors can read and use | Outlined; depends on D-01 | (0.8.0) |
+| What visitors get | A tenant without a developer has pages that its visitors can read and use | Outlined; depends on D-19 | (0.8.0) |
 | Operations | Limits, export, backups, and everything needed to run it for others | Outlined | (0.9.0) |
 | Hardening | Others try to break it; it is measured at scale; it is audited | Outlined | (0.10.0) |
 | *Not shaped yet* | See *After the named milestones* | — | (0.11.0 and later) |
@@ -70,7 +70,7 @@ owner's authorization by name. *In work*. *Ready for approval*.
  Foundation ─┬─► The studio's first pages ─┬─► Identity and membership ──┐
              │                             │                             ├─► Operations ─┐
              │                             └─► Content model ─┐          │               │
-             │                    D-01 ───────► and workflow  │          │               ├─► Hardening
+             │                    D-19 ───────► and workflow  │          │               ├─► Hardening
              │                                                ├─► What visitors get ─────┘
              └─► Evidence on the ─┬─► Media ──────────────────┘          │
                  real platform    └─► Hostnames and delivery ────────────┘
@@ -79,8 +79,9 @@ owner's authorization by name. *In work*. *Ready for approval*.
 *The studio's first pages* and *Evidence on the real platform* can be
 built in either order or side by side; whichever is released first is
 0.2.0. The order from *Identity and membership* on is the architect's
-proposal and depends most on one open decision, D-01: who the first
-customer is and what the public gets. A milestone that turns out too
+proposal and depends most on one open decision, D-19: who the first
+customer is. What the public gets is decided as a direction (D-01):
+structured content always, and pages baked at publication. A milestone that turns out too
 large is split by changing this file, with the owner's word.
 
 The open decisions are in the book, in the chapter *Open decisions*
@@ -94,8 +95,8 @@ taken by the owner.
 
 | Threshold | From then on | At the earliest | The owner decides |
 |---|---|---|---|
-| **The first deployment**, for a trial, to an account that is not production | The code runs on the platform, for the length of a measurement. Nothing real is on it, and nobody uses it | As the first step of *Evidence on the real platform* | Which account, and that deployments come from continuous integration only (D-06) |
-| **The first real tenant** | Somebody's real content, and data about real people, are in the system | When the conditions below are met | That it happens, for whom, and on which terms (D-17) |
+| **The first deployment**, for a trial, to an account that is not production | The code runs on the platform, for the length of a measurement. Nothing real is on it, and nobody uses it | As the first step of *Evidence on the real platform* | How is decided (D-06): from continuous integration only, on an account without a method of payment. Which account is open (D-20). Each run needs the owner's approval |
+| **The first real tenant** | Somebody's real content, and data about real people, are in the system | When the conditions below are met | That it happens, for whom, and on which terms (D-21). That it *may* happen in series 0, as a pilot, is decided (D-17) |
 | **A promised interface**: `v1` is offered beside `v0` | Others may build on it, and a change that breaks them needs a new version of the interface | When the interface has been used enough to be believed | In the owner's own words, which name the interface and `v1`; for each interface by itself |
 | **The first major version**, 1.0.0 | teigdeig is offered with promises of compatibility | See below | In the owner's own words, which contain `1.0.0`. No other answer is this decision |
 
@@ -104,7 +105,12 @@ sign-in; an independent review of security and a test of penetration
 (Q-SEC-14); an independent audit of accessibility (Q-ACC-6); a restore
 from a backup that was rehearsed; export of a tenant's content in a
 documented form (G7); the laws that apply are known and answered (D-12);
-what happens at every limit of the platform is known and said.
+what happens at every limit of the platform is known and said; the
+provider's terms were read, and allow what the installation does (0018);
+who reviews independently is settled (D-22). The owner decided on
+2026-12-31 that real tenants may come before a first major version, as a
+pilot by invitation (D-17). With the milestones as they stand, a pilot
+follows *Operations* and *Hardening*: it is not early.
 
 ## Foundation (0.1.0, released)
 
@@ -169,8 +175,9 @@ accessible and cannot be misread, checked from the first page.
 development.
 
 **Waits for.** D-18: who tries the pages with assistive technology, and
-who reads the Japanese as their own language. The work can begin before
-the answer; criteria 5 and 7 cannot be met without it.
+who reads the Japanese as their own language. The owner accepted that
+both are named before the pages are built: the first unit that makes a
+page is not handed over before. Nobody is named yet.
 
 ## Evidence on the real platform
 
@@ -229,7 +236,26 @@ to change for that.
 **State.** Authorized by the owner on 2026-12-31. Its RFC is not written
 yet.
 
-**Waits for.** D-06: which account, and a domain for the platform.
+**How** is decided (D-06). The milestone's RFC carries it out, and has to
+answer what an independent reading of that decision found missing:
+
+- Running the studio and the probe on a real account changes a rule of
+  the development sign-in (decision record 0014) and a sentence of the
+  threat model. It is an amendment at a security boundary, and the RFC
+  needs the owner's acceptance for it.
+- A Worker gets a public name of its own by default. It is switched off,
+  with the addresses of previews, and a test shows it.
+- The key of a run is made in the run, never appears in a log, and
+  carries an end that the Worker enforces: a run that dies leaves nothing
+  open.
+- The deployment is a workflow of its own, not the one that runs for
+  pull requests. Its secret lives in a protected environment: only the
+  trunk deploys, each run needs the owner's approval, and nobody can go
+  around that.
+- What the token may do, and when it ends. A run ends by listing what is
+  left on the account.
+
+**Waits for.** D-20: which account, and which domain or none.
 
 ## Identity and membership
 
@@ -282,7 +308,7 @@ content in several languages; what an accessible site needs from content
 archiving and deleting; a preview; publications of any size; lists in
 parts.
 
-**Needs.** D-01 (the first customer and what the public gets), D-15 (one
+**Needs.** D-19 (the first customer), D-15 (one
 site or several).
 
 ## Media
@@ -304,10 +330,13 @@ published release is kept.
 for, and teigdeig never meets them. This milestone is about what reaches
 them.
 
-**If D-01 says that the platform makes pages** — the architect's
-proposal: pages are baked at publication from the tenant's content, with
-a presentation that the platform provides and the tenant configures. A
-page is a document of a published release like any other. **Scope:** presentations
+**The direction is decided** (D-01, 2026-12-31): pages are baked at
+publication from the tenant's content, with a presentation that the
+platform provides and the tenant configures; nothing is rendered when a
+visitor asks; and structured
+content stays available to those who build a site themselves. A page is
+a document of a published release like any other. The design is an RFC,
+and it is confirmed with candidate tenants first (D-19). **Scope:** presentations
 that are accessible as they are; configuration that cannot make them
 inaccessible — a colour is checked for contrast when it is chosen; every
 page states its language and its direction; no script is needed to read;
@@ -315,11 +344,18 @@ nothing of a visitor is recorded. **Exit criteria**, in outline: every
 presentation, in every configuration that can be chosen, passes the
 automated checks in a gate and a recorded pass by hand.
 
-**If D-01 says structured content only** — the milestone is smaller: the
-public contract carries everything that an accessible site needs, and the
-documentation shows somebody who builds a site how to use it.
+**For those who build a site themselves**: the public contract carries
+everything that an accessible site needs, and the documentation shows how
+to use it.
 
-**Needs.** D-01.
+**Known to follow from the direction**, and left for the RFC: a corrected
+presentation reaches a site only with its next publication, because a
+published release never changes; a change of configuration bakes every
+page again, inside the limits of a publication; and the addresses of
+pages become something that visitors link to.
+
+**Needs.** D-19; and whether the level of accessibility that was decided
+for the studio is also the level for these pages.
 
 ## Operations
 
@@ -358,7 +394,7 @@ no milestone yet:
 - more languages of the studio, and languages written from right to left;
 - everything commercial: plans, entitlements, billing, signing up without
   an operator (D-07);
-- what a pilot with real tenants teaches, if there is one (D-17).
+- what a pilot with real tenants teaches, if there is one (D-21).
 
 None of these is promised. Each becomes a milestone when the owner
 authorizes it, and gets its place in the order then.
@@ -393,7 +429,7 @@ the question can be put, not how it is answered:
    what was tested, how, and what does not conform.
 5. Real use, or a stated substitute for it: tenants have used teigdeig
    for real content over a period that the owner finds long enough
-   (D-17).
+   (D-21).
 6. Somebody who did not build the system has run it from the
    documentation alone (Q-OPS-8).
 7. What it costs to run on a paid plan is known from a bill, not only
@@ -406,14 +442,16 @@ the question can be put, not how it is answered:
 
 ## What waits for the owner
 
-Nothing waits to be authorized. Four answers are open, and two of them
-hold a milestone:
+Nothing waits to be authorized. The owner's answers that are open, and
+what each holds:
 
-1. **D-18**, for *The studio's first pages*: who tries the pages with
-   assistive technology, and who reads the Japanese as their own
-   language.
-2. **D-06**, for *Evidence on the real platform*: which account, and a
-   domain for the platform.
-3. **D-01**, soon: who the first customer is and what the public gets.
-   The order of everything after the first two milestones depends on it.
-4. **D-17**: whether real tenants may use a version of series 0.
+1. **D-18**, for *The studio's first pages*: two names — who makes the
+   pass by hand, and who reads the Japanese as their own language. The
+   rule is accepted; nobody is named.
+2. **D-20**, for *Evidence on the real platform*: which account, and
+   which domain or none.
+3. **D-19**, before *Content model and workflow*: the first customer —
+   candidate tenants, or who speaks with them.
+4. **D-22**, before *Hardening*: who reviews independently, and what it
+   may cost.
+5. **D-21**, when its conditions are met: the first real tenant.

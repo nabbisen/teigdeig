@@ -8,7 +8,7 @@ turns it into requirements.
 
 Nothing on this page comes from research with real users: there are none
 yet, and the first customer is not decided
-([D-01](../requirements/open-decisions.md)). It comes from standards and
+([D-19](../requirements/open-decisions.md)). It comes from standards and
 from what is generally known about how people use software. The first
 conversations with candidate tenants are to test it.
 
@@ -88,7 +88,7 @@ unreadable:
 |---|---|---|
 | The tenant's members | The content | Text that can be understood; a text for every image; a structure |
 | teigdeig | What carries the content | The whole content and nothing but it: its language, its direction, its structure, the text of its images — never lost, never flattened into markup that somebody has to parse again |
-| Whoever makes the pages: the tenant's site builder, or teigdeig itself if the platform makes pages ([D-01](../requirements/open-decisions.md)) | The page | A page that conforms to the standard |
+| Whoever makes the pages: the tenant's site builder, or teigdeig itself where the platform makes the pages, which is the decided direction ([D-01](../requirements/open-decisions.md#decided)) | The page | A page that conforms to the standard |
 
 teigdeig cannot make a tenant write well. It can make the accessible way
 the easy way: ask for the text of an image where the image is added,

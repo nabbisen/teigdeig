@@ -39,8 +39,15 @@ and rules. The version of the trunk is `0.2.0-dev`: not a release.
   above all, to stay up against somebody who means to stop it. An
   earlier statement, that the studio needs a paid plan, was corrected
   before the release.
-- RFC 002, *The studio's first pages*, is accepted, after an independent
-  reading corrected it in seventeen places.
+- RFC 002, *The studio's first pages*, is accepted, after two independent
+  readings corrected it: in seventeen places, and then in thirteen.
+- How HTML is made is decided (decision record 0019): by a small builder
+  of our own, after a trial of four ways.
+- Three open decisions are decided, each for exactly what it decides:
+  what the public gets, as a direction (D-01); how trials reach the real
+  platform (D-06); that real tenants may come before a first major
+  version, as a pilot (D-17). What each left open has a number of its
+  own (D-19 to D-21), and D-22 asks who reviews independently.
 
 ## 0.1.0 — 2026-12-31
 
