@@ -22,6 +22,18 @@ and rules. The version of the trunk is `0.2.0-dev`: not a release.
   change either; and the version in which the code names each interface
   that others build on.
 
+- The `policy` gate refuses more, and reads Rust as the compiler does:
+  as words, without comments and without what a string holds. It
+  refuses every way of bringing code into a build that a search for
+  `.rs` files does not see — an attribute that sets a `path`, a `path`
+  of a target in a manifest, `include!`, a build script, a folder that
+  is a link; a `mod tests` that is not under `#[cfg(test)]`; a second
+  configuration file of a Worker under any name that begins with
+  `wrangler.`; the implementation of a port outside the files that are
+  listed; and a crate that does not take the lints of the workspace. It
+  counts where a Worker names a binding. Its self-test fails when an
+  alternative of a rule, or the case of a reporting line, is left out.
+
 **In the documentation**
 
 - The rules of the schedule and of versions are accepted (decision

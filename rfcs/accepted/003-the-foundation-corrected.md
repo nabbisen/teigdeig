@@ -228,9 +228,12 @@ are trusted, and what holds each:
    A name is counted where it stands as a method or at the end of a
    path — after a point or after `::` — because as a bare word it is
    also the name of ordinary things. In the sources of the Workers
-   outside the adapters, the names that open a database or a statement
-   of the platform never stand so; the method that runs SQL as text
-   stands so in the probe only. For each Worker the check holds which
+   outside the adapters, the names that open a database of the
+   platform, and the names of every method of such a database, never
+   stand so; the method that runs SQL as text stands so in the probe
+   only. The lists are read from one version of the runtime's crate,
+   and the check fails when the tree builds with another, until they
+   were read again. For each Worker the check holds which
    names of bindings stand in which file and how often — the public
    Worker names its bucket once — written from the trunk as it is when
    the unit is built, and shown in its review request. The count is
@@ -255,6 +258,22 @@ are trusted, and what holds each:
 7. **Each part that the review's scripts found unnoticed gets its
    sample, or is removed.** Nothing of a rule is left that no case
    needs.
+8. **A check that reads Rust reads the words that the compiler reads**,
+   not lines: without comments, with every string emptied, and with a
+   raw name as the name. A line of text is fooled by a comment between
+   two words, by a line that is broken, and by a line that begins like
+   a comment inside another comment. This holds for every rule that
+   forbids something in Rust: also for where a proof is made, where SQL
+   is run as text, and where a test stands. (Added by the review of
+   unit 003-02, which built the reader for rules 1 to 3; the older
+   rules follow in unit 003-03.)
+9. **A macro is defined in the files that are listed** — three today.
+   A reading of words does not expand a macro, so what a macro puts
+   together out of pieces passes every rule above: a `path`, an
+   `include!`, the name of a method, the implementation of a port.
+   Each of the four was tried in the review of unit 003-02, and each
+   needs a macro of our own. So the places where one can be written are
+   few, named, and read in review. (Added by the same review.)
 
 The pin of the module of rule A.4, and the lists of where a session is
 opened and where a port is implemented, are rules of the same gate.
@@ -396,6 +415,9 @@ After this RFC:
    it.** What D1 counts on the platform is not measured here.
 4. **A pattern that forbids can be too narrow** in a way that no sample
    shows, and the lists of part B are as complete as their last reading.
+   The checks read words and expand no macro: what a macro in one of
+   the listed files puts together is seen by review only, and so is
+   what a macro of a dependency does.
 5. **Whether a comparison takes the same time for every input** is
    written so in the code and shown by no test.
 6. **Whatever shows a request in full shows the development key**: the
@@ -454,8 +476,10 @@ its own, with the other tools of the operator.
    `build.rs`, a `path` in a manifest, a `mod tests` with a body, a
    configuration file in other letters, a second place that opens a
    session, a port that is implemented in a file that is not listed, a
-   crate that does not take the lints of the workspace. *Shown by* a
-   case of the self-test for each.
+   crate that does not take the lints of the workspace; a name that
+   stands on a line which begins like a comment, inside another
+   comment; and each of the four things that a macro outside the listed
+   files puts together. *Shown by* a case of the self-test for each.
 5. Leaving out any one alternative of a forbidding pattern, or the case
    of any one reporting line, fails the self-test. *Shown by* the
    self-test itself.
