@@ -22,7 +22,7 @@ every number is to be read again before it is relied on.
 | **A method of payment at the provider** | Needed today for **one** part of what is built: the store in which releases are kept. Usage within its allowance costs nothing, but the store is only had by a subscription, and what goes beyond the allowance is billed |
 | **A method of payment, later** | Needed for one planned capability: **a tenant's own domain** |
 | **Money that is not the provider's bill** | A domain for the platform. Without one, tenants cannot have names of their own |
-| **Everything else** that is built or planned | Has an allowance that needs neither payment nor a method of payment, and that **stops** at its limit instead of billing |
+| **Every other part listed below** | Has an allowance that needs neither payment nor a method of payment, and that **stops** at its limit instead of billing |
 
 So: an account with billing is **not required by the idea** of teigdeig,
 and it is **required by one choice** that the foundation made — where a
@@ -118,8 +118,9 @@ asks for this one sooner, and with a smaller step.
 
 | Allowance | What it means for teigdeig |
 |---|---|
-| 100,000 requests a day, for both Workers together | Every public read is a request. At the 100,000 reads a month that the design assumes for a tenant, about 30 tenants. A cache in front of the Worker does not change this: the Worker still runs |
-| 5 million rows read, 100,000 rows written a day | Far more than the studio needs at that scale |
+| 100,000 requests a day, for both Workers together | Every public read is a request. At the 100,000 reads a month that the design assumes for a tenant, about 30 tenants. Whether a cache in front of the Worker changes this is not known: the provider says that a request answered from its cache does not run the Worker and is billed like one that does; whether it counts against this allowance is not said. To be tried |
+| 5 million rows read, 100,000 rows written a day, for the account | Far more than the studio needs at that scale. A candidate that puts published releases into a database shares these rows with the studio: then public reads and authoring draw on one allowance |
+| 10 databases; recovery of a state for 7 days; logs of 7 days | The design uses two databases. "A database for each tenant" is not possible without payment. The figures in [the record on tenant data](../adr/0008-tenant-data-and-its-placement.md) are those of a paid plan |
 | 500 MB for a database | Enough for the registry. For the data of tenants it is a limit that is reached: [where tenant data lives](../adr/0008-tenant-data-and-its-placement.md) has to answer it |
 
 **A free allowance stops; it does not bill.** That is what the owner's
@@ -129,14 +130,33 @@ runs on allowances has to know its limits, say them, and say what a
 visitor sees at them. That is a requirement of its own
 ([Q-CST-5](../requirements/quality.md#cost)).
 
-**Anybody can use the allowance up.** 100,000 requests are minutes of
+### Anybody can use the allowance up
+
+100,000 requests a day are 1.16 requests a second. They are minutes of
 work for one machine, and every request to any hostname of the platform
 counts, also one that is answered "not found". On a paid plan such
 requests cost money; on the baseline they cost every tenant the rest of
-the day. Limits on the rate of requests are therefore not a refinement
-of the baseline but what keeps it standing
-([Q-SEC-11](../requirements/quality.md#security)). What the provider
-offers against this without payment has not been examined yet.
+the day.
+
+What the provider gives against this without payment, as read on
+2026-12-31 in *WAF: Rate limiting rules*, *WAF: Custom rules*, *DDoS
+protection* and *Workers: Rate limiting*:
+
+| Protection | Without payment | What it does not do |
+|---|---|---|
+| Protection against floods (DDoS) | "Available on all plans" | It is made for floods. A sender at the pace of an eager reader is not one |
+| Rate limiting in the firewall | One rule; it counts by address, over 10 seconds, and blocks for 10 seconds | A sender that stays under the rule, or that has several addresses, passes. Whether a refused request counts against the allowance is not said |
+| Custom rules in the firewall | Five | They refuse what can be described beforehand |
+| A rate limit inside the Worker | Yes; "approximate", and counted apart at each of the provider's locations | It runs in the Worker: the request has been counted already |
+
+**So the baseline has no defence of its availability against somebody
+who means to stop it.** One address held to an ordinary pace can use
+most of a day's allowance; several can use all of it. The protections
+above make it less easy and catch accidents — a loop, a crawler. They do
+not close it. This is stated as a property of the baseline
+([0018](../adr/0018-the-baseline-needs-no-payment.md), rule 3), not left
+for somebody to find out. An installation that must stay up against such
+a sender is on a paid plan, where the same requests cost money instead.
 
 ## Where a release can be kept
 
@@ -152,8 +172,8 @@ without payment keeps the 19 promises?**
 | Candidate | For it | Against it | To be found out |
 |---|---|---|---|
 | **R2, with a subscription** and the intention to stay within the allowance | Nothing changes | It is an account that can be billed, without a limit. It is what the owner's direction is about | — |
-| **A D1 database of its own**, holding nothing but published releases, as the only thing that the public Worker has | Without payment. A write on condition is one statement; activation and its record could become one transaction. The public Worker still cannot reach a draft: the boundary is which database it has, as today it is which bucket | A row holds at most 2 MB, a database 500 MB without payment. One database is in one place: a read from far away is slower. A statement is not a stream | The time of a public read from several regions; what replication of reads gives and asks; how releases of many tenants fit |
-| **A Durable Object for each tenant**, with its own SQLite | Without payment. The strongest separation between tenants, and the answer that the record on tenant data expects anyway | An object lives in one place. Every public read wakes one. 100,000 requests a day to all objects together | The same, and what a sleeping object costs a first visitor |
+| **A D1 database of its own**, holding nothing but published releases, as the only thing that the public Worker has | Without payment. A write on condition is one statement. The public Worker still cannot reach a draft: the boundary is which database it has, as today it is which bucket | It breaks the letter of [0005](../adr/0005-planes-and-workers.md): the public Worker gets a database. It is another database than the one that records a publication, so activation and its record are still two steps. The store does not check a digest: the Worker has to, on its 10 ms, and no longer independently of the writer. The day's rows are shared with the studio. A database answers one query at a time, for the reads of all tenants. A row holds at most 2 MB, a database 500 MB without payment, and it is the third of ten. One database is in one place: a read from far away is slower | The time of a public read from several regions; what replication of reads gives and asks; how releases of many tenants fit |
+| **A Durable Object for each tenant**, with its own SQLite | Without payment. The strongest separation between tenants, and the answer that the record on tenant data expects anyway | An object lives in one place. Every public read wakes one. 100,000 requests a day to all objects together, and 13,000 GB-seconds of running a day; past either, "requests that need to start an object fail, even if they do not access storage". It checks no digest either. A row holds at most 8 MB | The same, and what a sleeping object costs a first visitor |
 | **KV** for the documents, with the pointer elsewhere | Without payment; read fast everywhere | 1,000 writes a day without payment: five publications of the largest release. No write on condition. A read may see an old state | — |
 
 The architect expects the second or the third, and expects the choice to
@@ -163,31 +183,45 @@ account, and measurements. Whatever is chosen, **files of media are
 another matter**: they are large, and the stores without payment are
 small.
 
-The ports are what makes this a question of an adapter and not of the
-architecture. Nothing in the core, in the use cases or in the delivery
-path knows what R2 is.
+The ports keep this out of the core, the use cases and the delivery
+path: none of them knows what R2 is. It is still more than a change of
+an adapter. Of the 19 promises, the candidates cannot keep one as it
+stands — "the store verifies the digest" — and
+[delivery](delivery.md) rests on that check being made by somebody else
+than the writer. And one candidate changes which stores the public
+Worker has. The RFC that chooses has to answer both.
 
 ## Names
 
 | A tenant is reached at | Needs | Without payment? |
 |---|---|---|
-| A name under the platform's domain: `bakery.example.net` | A domain on the account; one route for all names under it | Yes at the provider. The domain is rented |
+| A name under the platform's domain: `bakery.example.net` | A domain on the account, registered elsewhere, so that the account keeps no method of payment; one route for all names under it | Yes at the provider. The domain is rented |
 | A name under the tenant's own domain: `www.bakery.example` | The provider's product for the hostnames of customers | No: payment information, then 100 hostnames without charge |
-| The tenant's domain itself: `bakery.example` | The same, on the provider's plan for enterprises | No |
+| The tenant's domain itself: `bakery.example` | The same. The provider's way of serving it directly is on its plan for enterprises; whether it works where the tenant's own name service can point the bare domain elsewhere has not been tried | No |
 | A path under one shared name | Nothing | Yes. But a path is not a name of one's own, and the design decides the tenant by the hostname on purpose ([0012](../adr/0012-hostnames.md)) |
 
 The first is the baseline. The second is a capability that an operator
 turns on, knowing what it asks.
+
+**Names under one domain are neighbours to a browser.** The sites of all
+tenants and the studio are then "the same site": a cookie that is only
+kept from "other sites" is not kept from a tenant's page. The studio's
+protection must therefore rest on the exact origin and never on the
+site ([RFC 002](https://github.com/nabbisen/teigdeig/blob/main/rfcs/accepted/002-the-studios-first-pages.md);
+[security](security.md)). Whether the studio should live under another
+domain than the tenants is a question for *Hostnames and delivery*.
 
 ## What stays open
 
 1. The processor time of every kind of request, on the platform.
 2. Where a release is kept without payment.
 3. What a visitor and a member see at each daily limit.
-4. What keeps one sender from using up the day's requests, without
-   payment.
+4. Whether a request that the firewall refuses, or that the cache
+   answers, counts against the day's requests.
 5. Whether the owner's accounts have a domain, and a subscription to the
    object store.
+6. Whether the provider's terms allow serving other people's sites on
+   the free plan. Not a trial: the terms have to be read.
 
-All five belong to *Evidence on the real platform* in [the
+The first five belong to *Evidence on the real platform* in [the
 roadmap](../project/roadmap.md).

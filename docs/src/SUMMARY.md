@@ -58,6 +58,7 @@
   - [0016 — The provisional public contract](adr/0016-provisional-public-contract.md)
   - [0017 — Schedule and versions](adr/0017-schedule-and-versions.md)
   - [0018 — The baseline needs no payment](adr/0018-the-baseline-needs-no-payment.md)
+  - [0019 — How HTML is made](adr/0019-how-html-is-made.md)
 
 # Project
 

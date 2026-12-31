@@ -107,8 +107,8 @@ table for it, the name is the same.
 
 **Milestone**
 : One step of the schedule: a purpose, and exit criteria that can be
-  checked. It is known by its name, and gets a version when its release
-  is prepared ([versions and releases](../project/releases.md)).
+  checked, once the owner has authorized it. It is known by its name, and
+  gets a version when its release is prepared ([versions and releases](../project/releases.md)).
 
 **Operator**
 : A principal who runs the platform: creates tenants, binds hostnames. An
@@ -158,8 +158,12 @@ table for it, the name is the same.
   tenants, sites, memberships and hostnames. It holds no content.
 
 **Release**
-: The immutable result of a publication: a manifest and the documents that
-  it names.
+: Two things, told apart where both could be meant. A *published
+  release* is the immutable result of a publication of a site: a
+  manifest and the documents that it names. A *release of teigdeig* is a
+  version of the software, such as 0.1.0, that the owner approved
+  ([versions and releases](../project/releases.md)). In the pages on
+  design, "release" alone is a published release.
 
 **Revision**
 : One saved state of an entry. A revision never changes.
@@ -178,8 +182,8 @@ table for it, the name is the same.
 
 **Series 0**
 : Every version whose first number is 0. Nothing is promised to stay
-  compatible, and the series has no end of its own: after 0.9.0 comes
-  0.10.0. It ends by the owner's explicit decision and by nothing else.
+  compatible by the number, and the series has no end of its own: after
+  0.9.0 comes 0.10.0. It ends by the owner's explicit decision and by nothing else.
 
 **Session**
 : A proof of access together with where the tenant's data lives: what a

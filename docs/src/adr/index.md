@@ -61,5 +61,6 @@ waits for the owner.
 | [0014](0014-development-sign-in.md) | Sign-in for development only, until identity is decided | Accepted |
 | [0015](0015-gates-and-tools.md) | Eight gates, one command; tools in Python without dependencies | Accepted |
 | [0016](0016-provisional-public-contract.md) | The first public contract is small, static and provisional | Accepted |
-| [0017](0017-schedule-and-versions.md) | A schedule without dates; versions and the release cycle | Proposed |
-| [0018](0018-the-baseline-needs-no-payment.md) | The baseline needs no payment | Proposed |
+| [0017](0017-schedule-and-versions.md) | A schedule without dates; versions and the release cycle | Accepted |
+| [0018](0018-the-baseline-needs-no-payment.md) | The baseline needs no payment | Accepted |
+| [0019](0019-how-html-is-made.md) | How HTML is made: a small builder of our own | Accepted |

@@ -143,7 +143,9 @@ every unit and the verification before the release.
 ## The trunk
 
 The team shares one branch, `main`. This works because the owner schedules
-the work so that one worker holds the trunk at a time.
+the work so that one worker holds the trunk at a time. The one other
+kind of pushed branch is the one that corrects a release while the trunk
+has moved on ([versions and releases](releases.md#when-a-release-was-wrong)).
 
 - A change is pushed only after the gates that it touches pass locally.
 - Whoever pushes watches the run of continuous integration to its end. A
@@ -153,8 +155,10 @@ the work so that one worker holds the trunk at a time.
 
 ## A release
 
-A milestone is one release, and its tag is its version without a letter in
-front: `0.1.0`. What a version means, the list of what a release commit
+A release is the trunk at one commit that the owner approved, and its tag
+is its version without a letter in front: `0.1.0`. A milestone is
+released by the first release that is made after its exit criteria are
+met. What a version means, the list of what a release commit
 contains, how a release is corrected, and how the step to a first major
 version is taken are on the page [versions and releases](releases.md);
 the rules are in [0017](../adr/0017-schedule-and-versions.md).
@@ -188,10 +192,11 @@ status.
 | Change the purpose or the exit criteria of a milestone; add or drop one | Proposes | ✓ |
 | Answer an [open decision](../requirements/open-decisions.md) | Recommends | ✓ |
 | Add a dependency | ✓ | A licence that is not on the list |
-| Change a gate, a lint or a check | ✓ | |
+| Change a gate, a lint or a check | ✓ | The two constants of the check `release` that are the owner's: the decided major version, and the promised version of each interface |
+| Authorize a milestone | Proposes it, with exit criteria | ✓, by the milestone's name. Authorizing the roadmap does not authorize its milestones |
 | Accept a known risk, such as an advisory | Records it, with a reason | Where it touches a security boundary |
 | Release: make a tag, publish anything | Prepares | ✓ |
-| A first major version, and every step of an interface from provisional to promised | Prepares, and asks in one sentence | ✓, explicitly and by name; nothing else counts as this decision |
+| A first major version, and every step of an interface from provisional to promised | Prepares, and asks in a message that asks nothing else | ✓, in the owner's own words, which contain the version — `1.0.0`, or the interface and `v1`. "Yes" or "authorized" is not this decision |
 | Deploy anywhere, or use a service outside the project | | ✓ |
 
 The development team decides none of these. Where a lint, a check or a

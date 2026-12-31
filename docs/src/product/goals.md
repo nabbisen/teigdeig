@@ -72,7 +72,7 @@ operator's attention is a cost.
 | G12 | The cost of serving a tenant is known, bounded and attributable to that tenant | Established |
 | G13 | The platform starts with tens of tenants and reaches thousands without being redesigned | Established as a baseline for design, not as a forecast |
 | G14 | What the platform claims about itself is true and can be shown | Established |
-| G19 | The platform can be run without paying its provider, and without giving it a method of payment: at a small scale, and with stated limits | Established as a direction by the owner on 2026-12-31; the wording is proposed in [0018](../adr/0018-the-baseline-needs-no-payment.md) |
+| G19 | The platform can be run without paying its provider, and without giving it a method of payment: at a small scale, and with stated limits | Established: the owner's direction of 2026-12-31, as worded in [0018](../adr/0018-the-baseline-needs-no-payment.md). What the baseline does not promise is stated there |
 
 ### For the project
 

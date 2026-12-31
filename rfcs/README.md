@@ -14,15 +14,15 @@ says how teigdeig applies those rules.
 
 The design is settled; work may start, or is under way.
 
-Nothing at the moment.
+| ID | Title | Milestone |
+|----|-------|-----------|
+| 002 | [The studio's first pages](./accepted/002-the-studios-first-pages.md) | *The studio's first pages*. Accepted on 2026-12-31. No unit is handed over yet |
 
 ### Proposed
 
 Open for review. Nobody builds these yet.
 
-| ID | Title | Milestone |
-|----|-------|-----------|
-| 002 | [The studio's first pages](./proposed/002-the-studios-first-pages.md) | *The studio's first pages* |
+Nothing at the moment.
 
 ### Implemented
 

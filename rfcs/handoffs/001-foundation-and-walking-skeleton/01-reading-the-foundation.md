@@ -25,8 +25,7 @@ In this order:
 5. The design pages, each whole: architecture, tenancy, content,
    publication, delivery, security, testing, validation, the platform's
    plans.
-6. The decision records, 0001 to 0018. They are short. The last two are
-   proposals.
+6. The decision records, 0001 to 0019. They are short.
 7. *Open decisions*, and *Departures from the starting documents*.
 8. The two reference pages of the interfaces, and the layout of the
    bucket.
@@ -148,9 +147,8 @@ contracts of the ports are what ties those to the adapters of the Workers.
 
 ### 4. Look ahead
 
-Read RFC 002 (`rfcs/proposed/`), which you will build if it is accepted,
-together with the page *The interface for people* of the book, which it
-is built to. Say what in the foundation will be in its way, and what you
+Read RFC 002 (`rfcs/accepted/`), which you will build, together with the
+page *The interface for people* of the book, which it is built to. Say what in the foundation will be in its way, and what you
 would need that is not there. Say also which of its acceptance criteria
 you could not show to hold with the tools that you have, and where one of
 its sentences can be read in two ways.

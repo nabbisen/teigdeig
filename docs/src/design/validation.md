@@ -35,13 +35,13 @@ plans](platform-plans.md).
 | For one request a Worker may make 50 subrequests on the free plan and 10,000 on the paid one, and separately 1,000 "subrequests to internal services" on the free plan (on the paid one, as many as the first limit). D1 allows 1,000 queries for an invocation on the free plan; a D1 `batch()` counts as one query. An operation on a key-value namespace or on a bucket counts among the 1,000 | Workers: Limits; D1: Limits; KV: Limits | [The bounds of a publication](publication.md): the largest release needs about 420 calls to the stores in one request, all of them to the platform's own stores. It fits both plans |
 | A Worker has 10 ms of CPU time for a request on the free plan, and 30 seconds by default on the paid one. Waiting for a store does not count. "Each isolate has some built-in flexibility" for a Worker that "infrequently runs over" | Workers: Limits | A publication digests every document. What that costs in processor time has not been measured: see *Not validated* |
 | A Worker can have about 5,000 bindings | Workers: Limits | [0008](../adr/0008-tenant-data-and-its-placement.md): a binding for each tenant's database does not scale |
-| D1 can be restored to any minute of the last 30 days | D1: Time Travel | Backups, which do not exist yet |
+| D1 can be restored to any minute of the last 30 days on a paid plan, and of the last 7 days without payment | D1: Time Travel | Backups, which do not exist yet |
 | A Durable Object with SQLite storage holds at most 10 GB | Durable Objects: Limits | [0008](../adr/0008-tenant-data-and-its-placement.md) |
 | R2 is strongly consistent: a read after a write sees the write | R2: Consistency model | [0006](../adr/0006-releases-and-activation.md) |
 | R2 writes can be conditional on an ETag, and can carry a SHA-256 checksum that R2 verifies | R2: Workers API reference | [0006](../adr/0006-releases-and-activation.md) |
 | R2 accepts one write a second for the same key | R2: Limits | One publication at a time for a site |
 | R2 charges 4.50 USD for a million writes and 0.36 USD for a million reads; 10 million reads a month are free; data leaves without a charge | R2: Pricing | [What a request costs](delivery.md#what-a-request-costs) |
-| Custom hostnames: 100 are included, each further one costs 0.10 USD a month; hostnames at the apex of a domain and metadata for each hostname need an Enterprise plan | Cloudflare for SaaS: Plans | [0012](../adr/0012-hostnames.md), [open decisions](../requirements/open-decisions.md) |
+| Custom hostnames: 100 are included, each further one costs 0.10 USD a month; serving the apex of a customer's domain directly ("apex proxying") and metadata for each hostname need an Enterprise plan | Cloudflare for SaaS: Plans | [0012](../adr/0012-hostnames.md), [open decisions](../requirements/open-decisions.md) |
 
 ## Observed in the local runtime
 
@@ -151,8 +151,11 @@ on an earlier state of the code of the same day:
 | `studio`, compressed | 281,111 bytes | 286,166 bytes | + 1.8 % |
 
 Leaving the optimizer out costs under 2 % of the compressed size, which is
-what the platform counts. Both modules are far below the platform's limit
-and below the project's own budgets of 256 KiB and 512 KiB compressed.
+what the project's own budgets count: 256 KiB and 512 KiB. An earlier
+form of this sentence said that the platform counts the compressed size.
+Its documentation, read again on 2026-12-31, says the opposite: "There
+is no compressed size limit. Only the uncompressed bundle size counts",
+with one limit for both plans that is far above both modules.
 
 **Not measured: processor time.** Nothing here says how much CPU a
 request uses. The local runtime does not report it, and it is not the
@@ -177,7 +180,7 @@ owner](../requirements/open-decisions.md).
 | Belief | Why it matters |
 |---|---|
 | The hostname that a Worker sees for a custom hostname is the customer's, and cannot be chosen by a header | The hostname decides the tenant |
-| R2 and D1 keep on the platform every promise that the probe asks of them in the local runtime. The probe is made to be run there | The native tests stand for production |
+| R2 and D1 keep on the platform every promise that the probe asks of them in the local runtime. The probe is made to be run there. **For R2 this cannot be tried on the baseline**, like the next two rows and the last: they stay here, by name, until the owner allows a trial on an account with the subscription ([0018](../adr/0018-the-baseline-needs-no-payment.md), rule 7) | The native tests stand for production |
 | R2's conditional writes hold under real concurrency: of two writes that overlap, one is refused | The whole safety of activation. The local runtime and the tests show every order of two writes, not two at once |
 | A read of R2 after a write sees it, from every location | A publication is visible to the next request |
 | What D1 says when it cannot be reached. The adapter takes every error that it does not know for one that may be tried again, which is safe; the texts that it does know were seen in the local runtime only | Whether a failure is answered as 503 or as 500 |

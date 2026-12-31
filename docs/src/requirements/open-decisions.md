@@ -36,10 +36,11 @@ whose design cannot be finished without the answer.
 
 The numbers D-02, D-11 and D-13 are [decided](#decided).
 
-Three things wait for the owner's word that are not questions but
-proposals: [the schedule and the versions](../adr/0017-schedule-and-versions.md),
-[the roadmap](../project/roadmap.md) with its milestones, and [the
-baseline without payment](../adr/0018-the-baseline-needs-no-payment.md).
+Nothing else waits for the owner's word at the moment: the owner
+authorized [the schedule and the versions](../adr/0017-schedule-and-versions.md),
+[the roadmap](../project/roadmap.md) with its first two milestones, [the
+baseline without payment](../adr/0018-the-baseline-needs-no-payment.md)
+and RFC 002 on 2026-12-31.
 
 ## D-01 — The first customer, and what the public gets
 
@@ -172,8 +173,15 @@ tenant under the platform's domain needs neither — it needs a domain.
 - Deployments to it happen only from continuous integration, on a manual
   start, with a token that can do nothing outside that account. Nobody
   deploys from a desk, and no agent of the project holds a credential.
-- A domain for the platform, on that account. Without one, the platform
-  has one hostname for each Worker and cannot give a tenant a name.
+- A domain for the platform, registered somewhere else and added to that
+  account — bought through the provider, it would put a method of
+  payment on the account. Without a domain, the platform has one
+  hostname for each Worker and cannot give a tenant a name.
+- How the studio is reached on that account. Its only sign-in is the one
+  for development, which is not security. The architect's proposal: the
+  studio is deployed there only for the length of a measurement, with a
+  key that is made for that run and thrown away, and holds nothing real;
+  the RFC of the milestone says exactly how.
 
 **What the owner's answer has to say.** Which account; which domain, or
 that there is none yet; and whether a tenant's own domain may be tried on

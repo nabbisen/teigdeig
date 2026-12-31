@@ -35,7 +35,7 @@ and acts on it. Each rule below closes one way of being misread.
 | Q-UND-3 | **A control says in words what it does.** Acts that differ in effect differ in name and in look. No control is a picture alone | Publishing when saving was meant | A native test: every control has a visible text from the catalogue; no two acts share one |
 | Q-UND-4 | **Before an act that the public will see, or that cannot be taken back, the page says exactly what will change and for whom.** Acts of every day are not asked about twice | A site emptied by a publication that was meant to add one entry; and the habit of confirming without reading | A native test of each such page, in each state |
 | Q-UND-5 | **After an act, its outcome is the first thing on the page, and in the page's title.** A failure never looks like a success. When nothing changed, the page says that nothing changed | "It probably worked" | A native test of each outcome of each act |
-| Q-UND-6 | **Nothing that a person typed is lost**: not to an error, not to a conflict with somebody else's change, not to a time limit, not to a request that failed | Work written twice; work not written again | Tests of each of the four |
+| Q-UND-6 | **Nothing that a person typed is lost**: not to an error, not to a conflict with somebody else's change, not to a time limit, not to a request that failed. Where it cannot be kept — the one known case: the browser's cookies were removed meanwhile — the person is told that nothing was saved | Work written twice; work not written again | Tests of each of the four |
 | Q-UND-7 | **An error says what happened, whether anything changed, and what can be done.** It blames nobody, and it carries the identifier of the request | A person who tries again and does it twice, or gives up when once more would do | A native test: every refusal of the interface for programs has a message for people, in every language |
 | Q-UND-8 | **Nothing hurries a person.** Nothing moves, blinks or changes by itself. A limit of time that security needs is said beforehand, can be made longer, and costs no work | An act made in haste | The pages have no script; the tests of the session |
 | Q-UND-9 | **A list says whether it is complete. A page with nothing on it says what comes first** | "There is nothing else" | A native test of each list, cut and empty |
@@ -82,7 +82,7 @@ decided something:
 | 2.2.1 Timing Adjustable | **A session that ends after a fixed time does not conform.** The person can make the limit longer before it is reached, and the longest life of a session is more than twenty hours; see RFC 002 |
 | 2.4.1 Bypass Blocks; 2.4.2 Page Titled; 2.4.5 Multiple Ways; 2.4.6 Headings and Labels | A link to the content comes first; a title that names the page, the tenant and the outcome; every page of a tenant can be reached from its navigation and from the tenant's own page |
 | 2.5.7 Dragging Movements; 2.5.8 Target Size | Nothing is dragged. A target is at least 24 by 24 CSS pixels; the studio makes its main ones 44 |
-| 3.1.1 and 3.1.2 Language of Page and of Parts | The page states its language. Content of a tenant inside the page states its own |
+| 3.1.1 and 3.1.2 Language of Page and of Parts | The page states its language. Content of a tenant inside the page states its own — **which it cannot do yet**: content does not carry its language before *Content model and workflow*. Until then a tenant's text is marked as of unknown language, and that is a stated shortfall against 3.1.2 |
 | 3.2.3, 3.2.4, 3.2.6 Consistent Navigation, Identification, Help | Rule Q-UND-10 |
 | 3.3.1 to 3.3.4 Errors | Rules Q-UND-4, Q-UND-6 and Q-UND-7; a form that fails names each problem at its field and at the top |
 | 3.3.7 Redundant Entry | Nothing is asked for twice in one process |
@@ -126,7 +126,7 @@ one that a level for the studio's own pages does not cover.
    says what was decided.
 
 ATAG 2.0 is the frame for these, not a claim: conformance to it is not
-planned to be declared. The W3C is preparing a revision. Most of this
+planned to be declared. A charter to revise it was proposed at the W3C in November 2026; no revision exists. Most of this
 belongs to the milestones *Content model and workflow* and *Media*; it is
 written now because the content model has to have the places for it.
 

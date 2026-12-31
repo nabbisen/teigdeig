@@ -2,34 +2,45 @@
 
 Everything that somebody who uses or runs teigdeig can notice, under the
 version that brings it. The versions follow [Semantic
-Versioning](https://semver.org/spec/v2.0.0.html); before 1.0.0 nothing is
-promised to stay compatible. A tag is the version without a letter in
-front.
+Versioning](https://semver.org/spec/v2.0.0.html). While the first number
+is 0, the number promises nothing about compatibility; a change that
+breaks is named as one. A tag is the version without a letter in front.
 
 ## Unreleased
 
 Nothing that changes what teigdeig does. The work since 0.1.0 is design
-and rules:
+and rules. The version of the trunk is `0.2.0-dev`: not a release.
 
 **For developers**
 
-- The `policy` gate has a tenth check, `release`: the version of the
-  workspace is three numbers, of the major version that the owner
-  decided, and agrees with this file; and the migrations that 0.1.0
-  released are as they were released. A schema changes by a new file.
+- The `policy` gate has a tenth check, `release`. It holds: the version
+  of the workspace, which is three numbers of the major version that the
+  owner decided, with `-dev` between releases; the changelog; the
+  migrations that 0.1.0 released, which are as they were released — a
+  schema changes by a new file; and the version in which the code names
+  each interface that others build on.
 
 **In the documentation**
 
-- The roadmap names milestones and no longer gives each a fixed number;
-  series 0 does not end at 0.9.0; a first major version is the owner's
-  explicit decision and is not on the schedule. A page says what every
-  number of the project means and how a release is made.
+- The rules of the schedule and of versions are accepted (decision
+  record 0017). A milestone is known by its name and is authorized by
+  itself; series 0 does not end at 0.9.0; a first major version is made
+  by the owner's explicit decision, in words that contain `1.0.0`, and
+  is not on the schedule. A page says what every number of the project
+  means, how a release is made, and what is done when one was wrong.
+- The roadmap is authorized, with its first two milestones: *The
+  studio's first pages* and *Evidence on the real platform*.
 - The languages of the studio (English and Japanese) and the level of
   accessibility (WCAG 2.2, level AA) are decided. Two pages say who
   teigdeig is for, and what an interface owes them.
-- What the platform gives without payment and what it does not, part by
-  part. An earlier statement, that the studio needs a paid plan, was
-  corrected before the release.
+- The baseline of teigdeig needs no payment at the provider (decision
+  record 0018). A page says part by part what the platform gives without
+  payment and what it does not, and what the baseline does not promise:
+  above all, to stay up against somebody who means to stop it. An
+  earlier statement, that the studio needs a paid plan, was corrected
+  before the release.
+- RFC 002, *The studio's first pages*, is accepted, after an independent
+  reading corrected it in seventeen places.
 
 ## 0.1.0 — 2026-12-31
 
