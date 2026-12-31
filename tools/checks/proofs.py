@@ -21,7 +21,8 @@ through a module of tests (`placement`).
 
 The check reads names, not types. A name that is spelled in code outside
 its places is reported wherever it stands, also in an import, so that it
-cannot come in under another name. That makes it a net and not a proof:
+cannot come in under another name. It reads words, as every check of Rust
+does: a name in a comment or in a string calls nothing and is not counted. That makes it a net and not a proof:
 the proof is the review of the few places that are allowed.
 
 A proof is worth what the stores are that answered it. So what implements
@@ -34,7 +35,6 @@ workspace.
 
 from __future__ import annotations
 
-import re
 import tomllib
 from pathlib import Path
 from typing import NamedTuple
@@ -128,11 +128,9 @@ def allowed(root: Path, rule: Rule, name: str) -> bool:
 
 def problems(root: Path = ROOT, places: tuple[Place, ...] = PORT_PLACES) -> list[str]:
     found: list[str] = []
-    spelled = {rule.name: re.compile(rf"(?<![A-Za-z0-9_]){rule.name}(?![A-Za-z0-9_])") for rule in RULES}
     for path in rust_sources(root):
         name = relative(path, root)
-        source = path.read_text(encoding="utf-8")
-        code = Code(source)
+        code = Code(path.read_text(encoding="utf-8"))
         for port, number in implementations(code):
             if port in PORTS and Place(port, name) not in places:
                 found.append(
@@ -144,13 +142,9 @@ def problems(root: Path = ROOT, places: tuple[Place, ...] = PORT_PLACES) -> list
                 f"{name}:{number}: a port comes in under another name here, under which what implements it "
                 "would not be seen"
             )
-        rules = [rule for rule in RULES if not allowed(root, rule, name)]
-        for number, line in enumerate(source.split("\n"), start=1):
-            # A comment may say the name: it calls nothing.
-            if line.lstrip().startswith("//"):
-                continue
-            for rule in rules:
-                if spelled[rule.name].search(line):
+        for rule in RULES:
+            if not allowed(root, rule, name):
+                for number in sorted(set(code.found(f" {rule.name}(?= )"))):
                     found.append(f"{name}:{number}: `{rule.name}` is named here; {rule.why}")
 
     for path in files_named(root, "Cargo.toml"):

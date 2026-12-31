@@ -290,6 +290,34 @@ class Proofs(Planted):
     def implemented(self, text: str) -> None:
         self.write({"crates/app/src/planted.rs": text})
 
+    def test_a_name_in_code_that_begins_like_a_comment_is_found(self) -> None:
+        # The line begins with `//` and is code: it ends the comment that the
+        # line before it opened. rustc 1.101.0 compiles the form.
+        for name, why in (
+            ("authorize", "the proof of access to a tenant"),
+            ("authorize_operator", "the proof of the operator"),
+            ("execute_text", "statements of the catalogue"),
+        ):
+            with self.subTest(name=name):
+                self.write(
+                    {"crates/app/src/planted.rs": f"fn f() {{ let a = 1; /*\n// */ let b = {name}(a);\n}}\n"}
+                )
+                found = proofs.problems(self.root)
+                self.reports(f"crates/app/src/planted.rs:2: `{name}` is named here")
+                self.assertIn(why, found[0])
+
+    def test_a_name_in_a_comment_or_in_a_string_calls_nothing(self) -> None:
+        self.write(
+            {
+                "crates/app/src/planted.rs": (
+                    "/* authorize, /* execute_text */ authorize_operator */\n"
+                    'const A: &str = "authorize";\nconst B: &str = r#"execute_text authorize_operator"#;\n'
+                    "fn reauthorize(authorize_more: u8) {}\n"
+                )
+            }
+        )
+        self.reports()
+
     def test_a_port_is_implemented_only_where_it_is_listed(self) -> None:
         for port in ("Ports", "SqlExecutor", "Bucket"):
             with self.subTest(port=port):
@@ -403,6 +431,8 @@ class Bindings(Planted):
             "workers/adapters/src/database.rs": (
                 "fn bound(env: &Env, binding: &str) {\n    env.d1(binding).prepare(text);\n}\n"
             ),
+            # The version of the runtime that the names of its methods were read from.
+            "Cargo.lock": '[[package]]\nname = "worker"\nversion = "0.10.0"\n',
         }
 
     def configure(self, worker: str, change) -> None:
@@ -585,6 +615,37 @@ class Bindings(Planted):
 
     # -------------------------------------------------- one configuration each
 
+    def test_the_name_of_a_method_that_a_macro_is_handed_passes_this_check(self) -> None:
+        # The rule about where a macro is defined refuses it (`placement`).
+        self.write(
+            {
+                "workers/studio/src/planted.rs": (
+                    "macro_rules! call {\n    ($e:expr, $m:ident) => {\n        $e.$m(X)\n    };\n}\n"
+                    "fn open(env: &Env) { call!(env, d1); }\n"
+                )
+            }
+        )
+        self.reports()
+        Planted.reports(self, placement.problems(self.root), "workers/studio/src/planted.rs:1: a macro is defined here")
+
+    def test_another_version_of_the_runtime_is_refused(self) -> None:
+        package = '[[package]]\nname = "worker"\nversion = "{}"\n'
+        for lock, built_with in (
+            (package.format("0.10.1"), "0.10.1"),
+            (package.format("0.10.0") + package.format("0.11.0"), "0.10.0 and 0.11.0"),
+            ('[[package]]\nname = "worker-sys"\nversion = "0.10.0"\n', "(none)"),
+            ("version = 4\n", "(none)"),
+            (None, "(none)"),
+        ):
+            with self.subTest(lock=lock):
+                if lock is None:
+                    self.remove("Cargo.lock")
+                else:
+                    self.write({"Cargo.lock": lock})
+                found = bindings.problems(self.root)
+                self.reports(f"Cargo.lock: the tree builds with worker {built_with}, and the lists of names")
+                self.assertIn("read from 0.10.0. Read the methods of `Env` (src/env.rs)", found[0])
+
     def test_patch_f_a_second_configuration_file_is_refused(self) -> None:
         for name in (
             "workers/delivery/wrangler.json",
@@ -650,6 +711,83 @@ class Placement(Planted):
         self.write({"crates/core/src/slug.rs": "#[cfg(test)]\npub fn helper() {}\n\n#[cfg(test)]\nmod tests;\n"})
         self.reports("crates/core/src/slug.rs:1: `#[cfg(test)]` is for declaring a module of tests")
 
+    def test_a_test_attribute_is_found_however_it_is_written(self) -> None:
+        # rustc 1.101.0 takes each of these for the attribute of a test.
+        for written in (
+            "#[ test ]\nfn it() {}",
+            "#[/* a */ test]\nfn it() {}",
+            "#[::core::prelude::v1::test]\nfn it() {}",
+            "#[core::prelude::v1::test]\nfn it() {}",
+            "#[cfg_attr(all(), test)]\nfn it() {}",
+            "#[cfg_attr(all(), ::core::prelude::v1::test)]\nfn it() {}",
+            "#[cfg_attr(all(), allow(unused), test)]\nfn it() {}",
+        ):
+            with self.subTest(written=written):
+                self.write({"crates/core/src/planted.rs": written + "\n"})
+                self.reports("crates/core/src/planted.rs:1: a test in a file of product code")
+
+    def test_cfg_names_test_over_the_declaration_of_a_module_only(self) -> None:
+        for written in (
+            "#[cfg(test)] pub fn helper() {}",
+            "#[cfg(all(test, unix))]\npub fn helper() {}",
+            "#[cfg(all(unix, any(test)))]\nmod fixtures;",
+            "#[cfg(not(test))]\npub fn helper() {}",
+            "#[cfg_attr(all(), cfg(test))]\npub fn helper() {}",
+            "#![cfg(test)]",
+            "#[cfg(test)]\nmod fixtures {}",
+            "#[cfg(test)]\n#[allow(unused)]\nmod fixtures;",
+        ):
+            with self.subTest(written=written):
+                self.write({"crates/core/src/planted.rs": written + "\n"})
+                self.reports("crates/core/src/planted.rs:1: `#[cfg(test)]` is for declaring a module of tests")
+
+    def test_what_only_looks_like_a_test_is_left_alone(self) -> None:
+        self.write(
+            {
+                "crates/core/src/planted.rs": (
+                    '#[cfg(feature = "test")]\npub fn a() {}\n'
+                    "#[cfg(unix)]\npub fn test() {}\n"
+                    "#[rustfmt::skip]\npub fn b(test: [u8; 1]) {}\n"
+                    "#[cfg_attr(all(), allow(unused))]\npub fn c() { test(); }\n"
+                    "#[cfg(test)]\npub(in crate::slug) mod fixtures;\n"
+                )
+            }
+        )
+        self.reports()
+
+    # ------------------------------------------------- where a macro is defined
+
+    def test_a_macro_is_defined_only_in_the_files_that_are_listed(self) -> None:
+        for name in ("crates/core/src/macros.rs", "crates/core/src/id.rs", "crates/app/src/statements.rs"):
+            with self.subTest(name=name):
+                self.write({name: "macro_rules! twice {\n    () => {};\n}\n"})
+                self.reports()
+                self.remove(name)
+        for written in (
+            "macro_rules! twice {\n    () => {};\n}",
+            "#[proc_macro]\npub fn twice(input: TokenStream) -> TokenStream { input }",
+            "#[proc_macro_derive(Twice)]\npub fn twice(input: TokenStream) -> TokenStream { input }",
+        ):
+            with self.subTest(written=written):
+                self.write({"crates/core/src/planted.rs": written + "\n"})
+                self.reports("crates/core/src/planted.rs:1: a macro is defined here")
+
+    def test_what_a_macro_puts_together_passes_the_other_rules(self) -> None:
+        # So it is the definition that is refused. Each was compiled by rustc
+        # 1.101.0.
+        for written in (
+            # An attribute, handed over whole.
+            'macro_rules! at {\n    (let $a:meta) => {\n        #[$a]\n        mod elsewhere;\n    };\n}\n'
+            'at!(let path = "elsewhere.rs");',
+            # `include`, as a name.
+            'macro_rules! bring {\n    ($m:ident) => {\n        $m!("other.rs");\n    };\n}\nbring!(include);',
+            # A port, with its `impl`.
+            "macro_rules! imp {\n    ($t:ident) => {\n        impl $t for Held {}\n    };\n}\nimp!(Ports);",
+        ):
+            with self.subTest(written=written):
+                self.write({"crates/core/src/planted.rs": written + "\n"})
+                self.reports("crates/core/src/planted.rs:1: a macro is defined here")
+
     def test_tests_of_nothing_are_refused(self) -> None:
         self.write({"crates/core/src/id/tests.rs": "#[test]\nfn it_parses() {}\n"})
         self.reports(
@@ -678,7 +816,10 @@ class Placement(Planted):
             with self.subTest(written=written):
                 self.write({"crates/core/src/planted.rs": written + "\n"})
                 last = len(written.split("\n"))
-                self.reports(f"crates/core/src/planted.rs:{last}: `mod tests` without `#[cfg(test)]` over it")
+                # A `cfg` that names `test` beside something else is also not
+                # the one form in which `test` may be named.
+                also = ["crates/core/src/planted.rs:1: `#[cfg(test)]` is for declaring"] if "any(" in written else []
+                self.reports(f"crates/core/src/planted.rs:{last}: `mod tests` without `#[cfg(test)]` over it", *also)
 
     def test_who_sees_a_module_of_tests_does_not_matter(self) -> None:
         for written in (
@@ -733,7 +874,11 @@ class Placement(Planted):
             'macro_rules! mk { ($n:ident) => { #[$n = "other.rs"] mod m; } }\nmk!(path);',
         ):
             with self.subTest(written=written):
-                found = self.brought_in(written)
+                # A macro is planted where one may be defined, so that the
+                # rule about macros is not what finds it.
+                planted = "crates/core/src/macros.rs" if "macro_rules" in written else "crates/core/src/planted.rs"
+                found = self.brought_in(written, planted)
+                self.remove(planted)
                 self.assertTrue(found, "not found")
                 self.assertTrue(all("`path = …` says where a module is read from" in line for line in found), found)
 
@@ -1568,12 +1713,22 @@ class Alternatives(Planted):
             with self.subTest(why=refused.why):
                 every = placement.BRINGS_IN_CODE
                 code = lambda left: (*every[:at], placement.Refused(refused.why, left), *every[at + 1 :])
-                run = lambda left: placement.problems(self.root, code_forms=code(left))
+                # Some samples are macros: the rule about where one is
+                # defined is left aside, so that each form is tried alone.
+                run = lambda left: placement.problems(self.root, code_forms=code(left), macro_forms=())
                 self.each(refused.forms, run, "crates/core/src/planted.rs")
 
     def test_ways_of_bringing_in_text(self) -> None:
         run = lambda forms: placement.problems(self.root, text_forms=forms)
         self.each(placement.BRINGS_IN_TEXT, run, "crates/core/src/planted.rs")
+
+    def test_cfg_that_names_tests(self) -> None:
+        run = lambda forms: placement.problems(self.root, test_only=forms)
+        self.each(placement.TEST_ONLY, run, "crates/core/src/planted.rs")
+
+    def test_ways_of_defining_a_macro(self) -> None:
+        run = lambda forms: placement.problems(self.root, macro_forms=forms)
+        self.each(placement.DEFINES_MACRO, run, "crates/core/src/planted.rs")
 
     def test_what_stands_before_a_name(self) -> None:
         run = lambda forms: bindings.problems(self.root, before=forms)
@@ -1605,6 +1760,8 @@ class Alternatives(Planted):
                 len(content.FORBIDDEN_NAMES),
                 [(what, len(forms)) for what, forms in content.PATTERNS],
                 len(placement.TEST_ATTRIBUTES),
+                len(placement.TEST_ONLY),
+                len(placement.DEFINES_MACRO),
                 [len(refused.forms) for refused in placement.BRINGS_IN_CODE],
                 len(placement.BRINGS_IN_TEXT),
                 len(bindings.BEFORE),
@@ -1621,11 +1778,13 @@ class Alternatives(Planted):
                     ("a private key", 1),
                     ("something shaped like a token", 11),
                 ],
+                3,
+                1,
                 2,
                 [3, 2],
                 4,
                 2,
-                6,
+                8,
                 17,
                 1,
             ),

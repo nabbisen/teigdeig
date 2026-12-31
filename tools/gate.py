@@ -97,7 +97,7 @@ def policy() -> bool:
         unittest.defaultTestLoader.loadTestsFromName("checks.selftest")
     )
     for case, trace in [*tried.failures, *tried.errors]:
-        note(f"policy: the check itself is wrong: {case.id()}")
+        note(f"policy: a case of the checks failed: {case.id()}")
         print(trace, file=sys.stderr)
     holds = tried.wasSuccessful() and tried.testsRun > 0
     note(f"policy: the checks were tried on {tried.testsRun} cases of their own")

@@ -9,15 +9,19 @@ comes into a build.
   and contains none.
 * What is exempt as a test is compiled for tests only: every `mod tests`,
   with or without a body, stands under `#[cfg(test)]`, and a file is one of
-  tests only if it is reached through such a module.
+  tests only if it is reached through such a module. In a file of product
+  code, `cfg` names `test` in that one place only.
 * The checks that read Rust read every `.rs` file of the tree, so code comes
   into a build in no way that such a search does not see: no attribute that
   sets a `path`, no `path` of a target in a manifest, no `include!`, no
   build script, no folder that is a link. `include_str!` and
   `include_bytes!` bring in text, not code, in the files that are listed.
 
-A check reads words, not grammar, and does not expand macros. It is a net:
-what a macro puts together out of pieces can pass through it.
+* A macro is defined in the files that are listed. A check reads words, not
+  grammar, and does not expand macros, so what a macro puts together out of
+  pieces passes every rule: a `path`, an `include!`, the name of a method,
+  the implementation of a port. The places where one can be written are few
+  and named, and review reads them.
 """
 
 from __future__ import annotations
@@ -30,11 +34,21 @@ from typing import NamedTuple
 from .common import ROOT, Alternative, either, relative, walk
 from .rust import Code
 
+# The attribute of a test: bare, at the end of a path, or handed over by
+# `cfg_attr`.
 TEST_ATTRIBUTES = (
-    Alternative(r"#\[test\b", "#[test]\nfn it_works() {}"),
-    Alternative(r"#\[tokio::test\b", "#[tokio::test]\nasync fn it_works() {}"),
+    Alternative(r" # \[ test(?= )", "#[test]\nfn it_works() {}"),
+    Alternative(r" # \[ (?::: )?(?:\w+ :: )+test(?= )", "#[tokio::test]\nasync fn it_works() {}"),
+    Alternative(
+        r" # \[ cfg_attr \( [^\]]*?, (?::: )?(?:\w+ :: )*test(?= )", "#[cfg_attr(all(), test)]\nfn it_works() {}"
+    ),
 )
-DECLARATION = re.compile(r"^\s*(pub(\([a-z]+\))?\s+)?mod\s+[a-z_0-9]+;")
+# A `cfg` that names `test`, outside or inside what it stands over, also when
+# `cfg_attr` hands it over. Its one place is over a module that is declared.
+TEST_ONLY = (
+    Alternative(r" # (?:! )?\[ (?:[^\]]*? )??cfg \( (?:[^\]]*? )??test(?= )", "#[cfg(test)]\npub fn helper() {}"),
+)
+DECLARED = re.compile(r" # \[ cfg \( test \) \] (?:pub (?:\( [^)]*\) )?)?mod \w+ ;")
 
 # `#[cfg(test)]` over a module: nothing stands between them but what says
 # who sees it.
@@ -75,6 +89,15 @@ BRINGS_IN_CODE = (
             Alternative(r" include !", 'include!("elsewhere.txt");'),
             Alternative(r" include as ", "use std::include as bring;"),
         ),
+    ),
+)
+
+# The files that may define a macro, and the ways one is defined.
+MACRO_FILES = ("crates/core/src/macros.rs", "crates/core/src/id.rs", "crates/app/src/statements.rs")
+DEFINES_MACRO = (
+    Alternative(r" macro_rules(?= )", "macro_rules! twice {\n    () => {};\n}"),
+    Alternative(
+        r" # \[ proc_macro\w*(?= )", "#[proc_macro]\npub fn twice(input: TokenStream) -> TokenStream {\n    input\n}"
     ),
 )
 
@@ -122,12 +145,13 @@ def problems(
     attributes: tuple[Alternative, ...] = TEST_ATTRIBUTES,
     code_forms: tuple[Refused, ...] = BRINGS_IN_CODE,
     text_forms: tuple[Alternative, ...] = BRINGS_IN_TEXT,
+    test_only: tuple[Alternative, ...] = TEST_ONLY,
+    macro_forms: tuple[Alternative, ...] = DEFINES_MACRO,
 ) -> list[str]:
     found: list[str] = []
     files, links = walk(root)
     for link in links:
         found.append(f"{relative(link, root)}: a folder that is a link is not looked into; the tree has none")
-    test_attribute = re.compile(r"^\s*" + either(attributes))
     for path in files:
         name = relative(path, root)
 
@@ -144,8 +168,7 @@ def problems(
         if not path.name.endswith(".rs"):
             continue
 
-        source = path.read_text(encoding="utf-8")
-        code = Code(source)
+        code = Code(path.read_text(encoding="utf-8"))
         for refused in code_forms:
             for number in code.found(either(refused.forms)):
                 found.append(f"{name}:{number}: {refused.why}")
@@ -155,24 +178,28 @@ def problems(
                     f"{name}:{number}: text is brought in here; the files that may are listed in "
                     "tools/checks/placement.py"
                 )
+        if name not in MACRO_FILES:
+            for number in code.found(either(macro_forms)):
+                found.append(
+                    f"{name}:{number}: a macro is defined here; a search does not see what a macro puts together, "
+                    "so the files that may define one are listed in tools/checks/placement.py"
+                )
         for number, covered in modules_of_tests(code):
             if not covered:
                 found.append(f"{name}:{number}: `mod tests` without `#[cfg(test)]` over it is compiled into the product")
 
         if path.name == "mod.rs":
             found.append(f"{name}: a module is `foo.rs` beside `foo/`, not `foo/mod.rs`")
-        lines = source.split("\n")
         test_file = is_test_file(root, name)
         if path.name == "tests.rs" and not path.parent.with_suffix(".rs").is_file():
             found.append(f"{name}: there is no {relative(path.parent.with_suffix('.rs'), root)} that it tests")
-        for number, line in enumerate(lines, start=1):
-            if test_attribute.match(line) and not test_file:
+        if not test_file:
+            for number in sorted(set(code.found(either(attributes)))):
                 found.append(f"{name}:{number}: a test in a file of product code; it belongs in tests.rs")
-            if line.strip() == "#[cfg(test)]" and not test_file:
-                following = next((later for later in lines[number:] if later.strip()), "")
-                if not DECLARATION.match(following):
+            for match in re.finditer(either(test_only), code.text):
+                if not DECLARED.match(code.text, match.start()):
                     found.append(
-                        f"{name}:{number}: `#[cfg(test)]` is for declaring a module of tests "
-                        "(`mod tests;`), not for code in this file"
+                        f"{name}:{code.line(match.start() + 1)}: `#[cfg(test)]` is for declaring a module of tests "
+                        "(`mod tests;`), not for code in this file, and no other `cfg` of it names `test`"
                     )
     return found

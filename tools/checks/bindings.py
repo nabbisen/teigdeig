@@ -23,7 +23,10 @@ file that is checked here.
 The sources of the Workers, outside the adapters, are checked as well.
 Where a source names a binding, after a point or after `::`, is listed, as
 often as it is listed: the public Worker names its bucket once. The names
-under which the platform opens a database or a statement never stand so.
+that open a database of the platform, and the names of every method of such
+a database, never stand so. The lists of names were read from one version of
+the runtime's crate, and the check fails when the tree builds with another,
+until they were read again.
 One more use is a change that somebody makes to this check. This part reads
 words, not types, so it is a net and not a proof; the proof is the
 configuration above, and the `wasm` gate, which looks into the built module.
@@ -33,6 +36,7 @@ configuration above, and the `wasm` gate, which looks into the built module.
 from __future__ import annotations
 
 import re
+import tomllib
 from pathlib import Path
 
 from .common import ROOT, Alternative, either, read_jsonc, relative, rust_sources, walk
@@ -53,18 +57,24 @@ PLACEHOLDER_DATABASE = "00000000-0000-0000-0000-000000000000"
 
 CONFIGURATIONS = {f"workers/{worker}/wrangler.jsonc" for worker in ALLOWED_KEYS}
 
+# The version of the runtime's crate, `worker`, that `NEVER` and `NAMED` were
+# read from: the methods of `Env` and of `D1Database`. Another may add one.
+READ_FROM = "0.10.0"
+
 # What comes before a name that is used as a method, or at the end of a path.
 BEFORE = (
     Alternative(r"\.", 'fn open(env: &Env) { env.d1("REGISTRY"); }'),
     Alternative("::", 'fn open(env: &Env) { Env::d1(env, "REGISTRY"); }'),
 )
-# The names under which the platform opens a database, a session of one or a
-# statement, or runs a text. No Worker writes one so: the adapters do.
+# The names that open a database of the platform, and every method of such a
+# database. No Worker writes one so: the adapters do.
 NEVER = (
     Alternative("d1", 'fn open(env: &Env) { env.d1("REGISTRY"); }'),
     Alternative("get_binding", 'fn open(env: &Env) { env.get_binding::<D1Database>("REGISTRY"); }'),
     Alternative("prepare", 'fn run(database: &D1Database) { database.prepare("SELECT 1"); }'),
     Alternative("exec", 'fn run(database: &D1Database) { database.exec("SELECT 1"); }'),
+    Alternative("batch", "fn run(database: &D1Database) { database.batch(statements); }"),
+    Alternative("dump", "fn read(database: &D1Database) { database.dump(); }"),
     Alternative("with_session", "fn pin(database: &D1Database) { database.with_session(None); }"),
     Alternative(
         "with_session_constraint",
@@ -113,6 +123,22 @@ def stores(config: dict) -> set[str]:
     buckets = {str(bucket.get("bucket_name")) for bucket in config.get("r2_buckets", [])}
     databases = {str(database.get("database_name")) for database in config.get("d1_databases", [])}
     return buckets | databases
+
+
+def runtime(root: Path) -> list[str]:
+    """Whether the tree builds with the version of the runtime that the
+    lists of names were read from."""
+    lock = root / "Cargo.lock"
+    packages = tomllib.loads(lock.read_text(encoding="utf-8")).get("package", []) if lock.is_file() else []
+    versions = sorted(str(package.get("version")) for package in packages if package.get("name") == "worker")
+    if versions == [READ_FROM]:
+        return []
+    return [
+        f"Cargo.lock: the tree builds with worker {' and '.join(versions) or '(none)'}, and the lists of names in "
+        f"tools/checks/bindings.py were read from {READ_FROM}. Read the methods of `Env` (src/env.rs) and of "
+        "`D1Database` (src/d1/mod.rs) of the new version again, bring `NEVER` and `NAMED` up to date, and then "
+        "`READ_FROM`"
+    ]
 
 
 def sources(
@@ -245,5 +271,6 @@ def problems(
         if len(names) != 1:
             found.append("workers/*/wrangler.jsonc: the Workers name different buckets")
 
+    found += runtime(root)
     found += sources(root, before, never, named, namings, asked)
     return found
