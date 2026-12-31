@@ -47,21 +47,23 @@ open_session(principal, tenant)
   `session.require(Permission::ContentWrite)?`.
 
 > **Known gap, found by the first reading of the foundation.** The first
-> two rows of the table below hold against code that only *uses* the
-> ports. A crate that *implements* them can get a session that no check
-> on the real stores made, and can take a store out. No request can do
-> that; code that passed review could. [RFC 003](https://github.com/nabbisen/teigdeig/blob/main/rfcs/accepted/003-the-foundation-corrected.md) corrects it; it is accepted and
-> not built yet. Until it is, the search of the `policy` gate that is described below
-> the table is also weaker than it says.
+> row of the table below holds against code that only *uses* the ports. A
+> crate that *implements* them can get a session that no check on the real
+> stores made, and reach a tenant's data with it through a use case. No
+> request can do that; code that passed review could. [RFC 003](https://github.com/nabbisen/teigdeig/blob/main/rfcs/accepted/003-the-foundation-corrected.md) corrects it:
+> the stores come out of the ports sealed, and a session does not carry
+> its ports yet. Until it does, the search of the `policy` gate that is
+> described below the table is also weaker than it says.
 
 A function that did not authorize has no session, so it cannot open a
-tenant's data, and the compiler says so. Three things are kept shut by
-types, each with an example that must not compile and that the tests keep:
+tenant's data, and the compiler says so. Four things are kept shut by
+types, each with examples that must not compile and that the tests keep:
 
 | What cannot be written | Because |
 |---|---|
 | A session that no check made | Its constructor is private to the crate of the use cases |
-| A store taken out of the ports by a handler or an adapter | The ports open only with a key that the use cases hold |
+| A store reached into by a handler or an adapter | It comes out of the ports sealed, and only the crate of the use cases opens a seal |
+| A store of other ports handed out as one's own | A seal names in its type the ports that made it |
 | A statement made from text | A statement is a value that only the catalogue makes |
 
 Behind the types there is a net: the `policy` gate searches the sources

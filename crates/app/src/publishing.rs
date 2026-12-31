@@ -41,7 +41,7 @@ use teigdeig_core::render::{self, BuildError, BuiltDocument, ReadyEntry};
 use crate::control::{read_pointer, site_of_session};
 use crate::error::{AppError, Conflict};
 use crate::list::Listed;
-use crate::ports::{Bucket, KEY, NewObject, Ports, Replaced};
+use crate::ports::{Bucket, NewObject, Ports, Replaced};
 use crate::tenant_data::{
     FrozenInput, PublicationRecord, ReleaseRecord, TenantData, TenantSession,
 };
@@ -281,7 +281,7 @@ impl<'a, P: Ports> Driver<'a, P> {
     /// every document that the manifest names by its size and by the digest
     /// that the bucket verified when the document was written.
     async fn verify(&self, site: SiteId, target: ActiveRelease) -> Checked<()> {
-        let bucket = self.ports.published(KEY);
+        let bucket = self.ports.published().open();
         let mismatch = |what: String| Ok(Err(Failure::new(FailureCode::IntegrityMismatch, what)));
         let Some(object) = bucket
             .get(&keys::manifest(self.tenant, site, target.release))
@@ -357,7 +357,7 @@ impl<'a, P: Ports> Driver<'a, P> {
                 // key. Whether what is under a key is the right object is
                 // not asked here: the next state confirms every object of
                 // the release, and nothing is activated before that.
-                let bucket = self.ports.published(KEY);
+                let bucket = self.ports.published().open();
                 for document in &built.documents {
                     let object = NewObject {
                         body: &document.bytes,
@@ -421,7 +421,7 @@ impl<'a, P: Ports> Driver<'a, P> {
         publication: &PublicationRecord,
         target: ActiveRelease,
     ) -> Result<bool, AppError> {
-        let bucket = self.ports.published(KEY);
+        let bucket = self.ports.published().open();
         let key = keys::pointer(self.tenant, publication.site);
         for _ in 0..ACTIVATION_ATTEMPTS {
             let (pointer, etag) = read_pointer(bucket, self.tenant, publication.site).await?;

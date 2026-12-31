@@ -175,7 +175,8 @@ meets them first as an error.
 **The ports**
 
 - A use case reaches a store through a port, and only a use case can: the
-  ports open with a key that the crate of the use cases keeps to itself.
+  ports hand a store out sealed, only the crate of the use cases opens a
+  seal, and no ports can hand out the seal of others.
 - What a port promises is a check in `teigdeig-port-contracts`. Both of
   its implementations are asked for it: the double by the `test` gate, the
   adapter by the probe in the `e2e` gate.

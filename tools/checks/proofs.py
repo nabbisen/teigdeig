@@ -91,6 +91,10 @@ PORTS = ("Ports", "SqlExecutor", "Bucket")
 PORT_PLACES = (
     Place("Ports", "workers/studio/src/platform.rs"),
     Place("Ports", "crates/testkit/src/world.rs"),
+    # Examples that must not compile: each lends out the store of other ports.
+    Place("Ports", "crates/testkit/examples/registry_seal_handed_out.rs"),
+    Place("Ports", "crates/testkit/examples/tenant_data_seal_handed_out.rs"),
+    Place("Ports", "crates/testkit/examples/bucket_seal_handed_out.rs"),
     Place("SqlExecutor", "workers/adapters/src/database.rs"),
     Place("SqlExecutor", "crates/testkit/src/sqlite.rs"),
     Place("Bucket", "workers/adapters/src/bucket.rs"),

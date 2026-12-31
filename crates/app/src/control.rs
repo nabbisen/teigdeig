@@ -14,7 +14,7 @@ use teigdeig_core::text;
 
 use crate::error::{AppError, Conflict};
 use crate::list::Listed;
-use crate::ports::{Bucket, Created, KEY, NewObject, Placement, Ports};
+use crate::ports::{Bucket, Created, NewObject, Placement, Ports};
 use crate::registry::{
     self, HostRecord, PrincipalRecord, SiteRecord, TenantMembership, TenantRecord,
 };
@@ -80,7 +80,7 @@ pub async fn open_session<P: Ports>(
     principal: PrincipalId,
     tenant: TenantId,
 ) -> Result<TenantSession, AppError> {
-    let (state, placement, role) = registry::session(ports.registry(KEY), tenant, principal)
+    let (state, placement, role) = registry::session(ports.registry().open(), tenant, principal)
         .await?
         .ok_or_else(AppError::not_found)?;
     let membership = Membership {
@@ -106,7 +106,7 @@ pub async fn create_principal<P: Ports>(
         display_name: name("display_name", display_name)?,
         created_at: now,
     };
-    registry::insert_principal(ports.registry(KEY), &principal).await?;
+    registry::insert_principal(ports.registry().open(), &principal).await?;
     Ok(principal)
 }
 
@@ -116,7 +116,7 @@ pub async fn principal<P: Ports>(
     ports: &P,
     id: PrincipalId,
 ) -> Result<Option<PrincipalRecord>, AppError> {
-    registry::principal(ports.registry(KEY), id).await
+    registry::principal(ports.registry().open(), id).await
 }
 
 /// The tenants that a principal is a member of, with the role in each.
@@ -127,7 +127,7 @@ pub async fn tenants_of<P: Ports>(
     ports: &P,
     principal: PrincipalId,
 ) -> Result<Listed<TenantMembership>, AppError> {
-    registry::tenants_of_principal(ports.registry(KEY), principal).await
+    registry::tenants_of_principal(ports.registry().open(), principal).await
 }
 
 // --------------------------------------------------------------- tenants
@@ -168,13 +168,13 @@ pub async fn create_tenant<P: Ports>(
     new: NewTenant,
 ) -> Result<CreatedTenant, AppError> {
     let tenant_name = name("name", &new.name)?;
-    if registry::principal(ports.registry(KEY), new.owner)
+    if registry::principal(ports.registry().open(), new.owner)
         .await?
         .is_none()
     {
         return Err(AppError::invalid("owner", "there is no such principal"));
     }
-    if let Some(tenant) = registry::tenant_by_slug(ports.registry(KEY), &new.slug).await? {
+    if let Some(tenant) = registry::tenant_by_slug(ports.registry().open(), &new.slug).await? {
         return Err(Conflict::TenantSlugTaken { tenant }.into());
     }
     let site_slug = Slug::parse(FIRST_SITE_SLUG)
@@ -199,7 +199,8 @@ pub async fn create_tenant<P: Ports>(
 
     let pointer = SitePointer::initial(tenant.id, site.id, now).to_bytes();
     match ports
-        .published(KEY)
+        .published()
+        .open()
         .create(
             &keys::pointer(tenant.id, site.id),
             NewObject::json(&pointer),
@@ -211,11 +212,11 @@ pub async fn create_tenant<P: Ports>(
             return Err(AppError::Corrupt("a new site already has a pointer".into()));
         }
     }
-    if registry::insert_tenant(ports.registry(KEY), &tenant, &site, new.owner).await? {
+    if registry::insert_tenant(ports.registry().open(), &tenant, &site, new.owner).await? {
         return Ok(CreatedTenant { tenant, site });
     }
     // Nothing was recorded: another request took the slug after the lookup.
-    match registry::tenant_by_slug(ports.registry(KEY), &tenant.slug).await? {
+    match registry::tenant_by_slug(ports.registry().open(), &tenant.slug).await? {
         Some(tenant) => Err(Conflict::TenantSlugTaken { tenant }.into()),
         None => Err(AppError::Corrupt(
             "a tenant was refused for a slug that no tenant has".into(),
@@ -268,8 +269,9 @@ pub(crate) async fn read_pointer<B: Bucket>(
 }
 
 async fn site_status<P: Ports>(ports: &P, site: SiteRecord) -> Result<SiteStatus, AppError> {
-    let hostnames = registry::hostnames_of_site(ports.registry(KEY), site.tenant, site.id).await?;
-    let (pointer, _) = read_pointer(ports.published(KEY), site.tenant, site.id).await?;
+    let hostnames =
+        registry::hostnames_of_site(ports.registry().open(), site.tenant, site.id).await?;
+    let (pointer, _) = read_pointer(ports.published().open(), site.tenant, site.id).await?;
     Ok(SiteStatus {
         site,
         hostnames,
@@ -287,10 +289,10 @@ pub async fn overview<P: Ports>(
     session: &TenantSession,
 ) -> Result<TenantOverview, AppError> {
     session.require(Permission::TenantRead)?;
-    let tenant = registry::tenant(ports.registry(KEY), session.tenant())
+    let tenant = registry::tenant(ports.registry().open(), session.tenant())
         .await?
         .ok_or_else(|| AppError::Corrupt("the tenant of a session is not there".into()))?;
-    let found = registry::sites(ports.registry(KEY), session.tenant()).await?;
+    let found = registry::sites(ports.registry().open(), session.tenant()).await?;
     let mut sites = Vec::with_capacity(found.items.len());
     for site in found.items {
         sites.push(site_status(ports, site).await?);
@@ -312,7 +314,7 @@ pub(crate) async fn site_of_session<P: Ports>(
     session: &TenantSession,
     site: SiteId,
 ) -> Result<SiteRecord, AppError> {
-    registry::site(ports.registry(KEY), session.tenant(), site)
+    registry::site(ports.registry().open(), session.tenant(), site)
         .await?
         .ok_or_else(AppError::not_found)
 }
@@ -335,13 +337,13 @@ pub async fn set_tenant_member<P: Ports>(
         principal,
         role,
     };
-    if registry::principal(ports.registry(KEY), principal)
+    if registry::principal(ports.registry().open(), principal)
         .await?
         .is_none()
     {
         return Err(AppError::invalid("principal", "there is no such principal"));
     }
-    if registry::set_member(ports.registry(KEY), member, ports.now()).await? {
+    if registry::set_member(ports.registry().open(), member, ports.now()).await? {
         Ok(member)
     } else {
         Err(Conflict::LastOwner.into())
@@ -354,7 +356,7 @@ pub async fn members<P: Ports>(
     session: &TenantSession,
 ) -> Result<Listed<Membership>, AppError> {
     session.require(Permission::MembersRead)?;
-    registry::members(ports.registry(KEY), session.tenant()).await
+    registry::members(ports.registry().open(), session.tenant()).await
 }
 
 // ------------------------------------------------------------- hostnames
@@ -383,17 +385,17 @@ pub async fn bind_hostname<P: Ports>(
     }
     // A site is named by its tenant and its identifier together. The
     // operator may know every tenant, so the refusal says what is wrong.
-    if registry::site(ports.registry(KEY), binding.tenant, binding.site)
+    if registry::site(ports.registry().open(), binding.tenant, binding.site)
         .await?
         .is_none()
     {
         return Err(AppError::invalid("site", "the tenant has no such site"));
     }
 
-    if !registry::insert_hostname(ports.registry(KEY), &binding, ports.now()).await? {
+    if !registry::insert_hostname(ports.registry().open(), &binding, ports.now()).await? {
         // The hostname is held. Holding it for the same site is not a
         // conflict: it is this request, made again.
-        let held = registry::hostname(ports.registry(KEY), &binding.hostname).await?;
+        let held = registry::hostname(ports.registry().open(), &binding.hostname).await?;
         if held.as_ref() != Some(&binding) {
             return Err(Conflict::HostnameTaken.into());
         }
@@ -402,14 +404,15 @@ pub async fn bind_hostname<P: Ports>(
     let copy = HostBinding::new(binding.hostname.clone(), binding.tenant, binding.site).to_bytes();
     let key = keys::host(&binding.hostname);
     if ports
-        .published(KEY)
+        .published()
+        .open()
         .create(&key, NewObject::json(&copy))
         .await?
         == Created::AlreadyExists
     {
         // 0.1.0 never removes a binding, so a copy that is already there
         // must be the copy of this row.
-        let existing = ports.published(KEY).get(&key).await?;
+        let existing = ports.published().open().get(&key).await?;
         if existing.map(|object| object.body) != Some(copy) {
             return Err(AppError::Corrupt(
                 "the bucket holds a binding that the registry does not".into(),

@@ -16,7 +16,7 @@ use teigdeig_core::time::Timestamp;
 use crate::error::AppError;
 use crate::list::Listed;
 use crate::ports::{
-    KEY, Outcome, Placement, Ports, Row, SqlExecutor, SqlValue, Statement, assert_scope,
+    Outcome, Placement, Ports, Row, SqlExecutor, SqlValue, Statement, assert_scope,
 };
 use crate::registry::{count, parsed, time};
 use crate::statements::{self as sql, Scope, Sql};
@@ -229,7 +229,7 @@ impl<'a, S: SqlExecutor> TenantData<'a, S> {
     /// Opens the data of the tenant that the session was authorized for.
     pub fn open<P: Ports<Sql = S>>(ports: &'a P, session: &TenantSession) -> Self {
         Self {
-            database: ports.tenant_database(KEY, session.placement),
+            database: ports.tenant_database(session.placement).open(),
             tenant: session.tenant(),
         }
     }

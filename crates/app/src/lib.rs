@@ -9,6 +9,7 @@
 //! | Module | What it holds |
 //! |---|---|
 //! | [`ports`] | The traits that the platform implements |
+//! | [`access`] | The seal in which a store comes out of the ports |
 //! | [`error`] | What a use case can fail with |
 //! | [`statements`] | Every SQL statement of the system, in one catalogue |
 //! | [`list`] | Lists that say whether they are complete |
@@ -25,13 +26,15 @@
 //!
 //! - make a [`ports::Statement`], and so run SQL of its own or bind a tenant
 //!   of its own choice;
-//! - make a [`ports::UseCaseKey`], and so take a store out of the ports;
+//! - open an [`access::Sealed`], and so reach into a store of the ports;
+//! - hand out, as a store of its own ports, a seal that other ports made;
 //! - make a [`tenant_data::TenantSession`], which is what opens the data of
 //!   a tenant, in any way but [`control::open_session`].
 //!
-//! Each of the three types shows the attempt in its documentation, as code
-//! that does not compile; the tests of this crate keep it that way.
+//! The test kit has each of these attempts as an example, which the compiler
+//! has to refuse (`crates/testkit/examples`).
 
+pub mod access;
 pub mod authoring;
 pub mod control;
 pub mod error;

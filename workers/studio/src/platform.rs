@@ -1,7 +1,8 @@
 //! Everything that the use cases need, from the runtime.
 
 use teigdeig_api::ConfigError;
-use teigdeig_app::ports::{Placement, Ports, UseCaseKey};
+use teigdeig_app::access::Sealed;
+use teigdeig_app::ports::{Placement, Ports};
 use teigdeig_core::time::Timestamp;
 use teigdeig_worker_adapters::bucket::Published;
 use teigdeig_worker_adapters::database::Database;
@@ -43,18 +44,18 @@ impl Ports for Platform {
     type Sql = Database;
     type Bucket = Published;
 
-    fn registry(&self, _key: UseCaseKey) -> &Database {
-        &self.registry
+    fn registry(&self) -> Sealed<'_, Self, Database> {
+        Sealed::new(self, &self.registry)
     }
 
-    fn tenant_database(&self, _key: UseCaseKey, placement: Placement) -> &Database {
+    fn tenant_database(&self, placement: Placement) -> Sealed<'_, Self, Database> {
         match placement {
-            Placement::Shared => &self.tenant_data,
+            Placement::Shared => Sealed::new(self, &self.tenant_data),
         }
     }
 
-    fn published(&self, _key: UseCaseKey) -> &Published {
-        &self.published
+    fn published(&self) -> Sealed<'_, Self, Published> {
+        Sealed::new(self, &self.published)
     }
 
     fn now(&self) -> Timestamp {

@@ -12,6 +12,7 @@ use std::collections::BTreeMap;
 use teigdeig_core::digest::Sha256;
 use teigdeig_core::time::Timestamp;
 
+use crate::access::Sealed;
 use crate::error::AppError;
 use crate::statements::{Scope, Sql};
 
@@ -320,37 +321,25 @@ impl Placement {
     }
 }
 
-/// Shows that a call comes from a use case of this crate.
-///
-/// The stores of a [`Ports`] are handed out against this value, and only
-/// this crate can make it. Code that holds the ports — the interface, a
-/// Worker — passes them to a use case and cannot reach into a store itself
-/// (`crates/testkit/examples/port_without_key.rs`, which the compiler has to
-/// refuse).
-///
-/// An adapter is given the key with every call, and has no use for it: it
-/// holds the stores already.
-#[derive(Debug)]
-pub struct UseCaseKey(());
-
-/// The key of the use cases. A constant, so every use makes a new value.
-pub(crate) const KEY: UseCaseKey = UseCaseKey(());
-
 /// Everything that a use case needs from the platform.
+///
+/// The stores are handed out sealed ([`Sealed`]): a use case opens them, and
+/// code that holds the ports — the interface, a Worker — passes the ports to
+/// a use case and cannot reach into a store itself.
 pub trait Ports {
     type Sql: SqlExecutor;
     type Bucket: Bucket;
 
     /// The registry: tenants, sites, hostnames, principals, memberships.
-    fn registry(&self, key: UseCaseKey) -> &Self::Sql;
+    fn registry(&self) -> Sealed<'_, Self, Self::Sql>;
 
     /// The database that holds the data of tenants with this placement.
     /// Inside this crate, only [`crate::tenant_data`] calls this, for a
     /// [`crate::tenant_data::TenantSession`].
-    fn tenant_database(&self, key: UseCaseKey, placement: Placement) -> &Self::Sql;
+    fn tenant_database(&self, placement: Placement) -> Sealed<'_, Self, Self::Sql>;
 
     /// The bucket of published releases.
-    fn published(&self, key: UseCaseKey) -> &Self::Bucket;
+    fn published(&self) -> Sealed<'_, Self, Self::Bucket>;
 
     /// The current time.
     fn now(&self) -> Timestamp;

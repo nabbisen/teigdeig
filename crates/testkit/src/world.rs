@@ -8,7 +8,8 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
-use teigdeig_app::ports::{Placement, Ports, UseCaseKey};
+use teigdeig_app::access::Sealed;
+use teigdeig_app::ports::{Placement, Ports};
 use teigdeig_app::statements::Scope;
 use teigdeig_core::time::Timestamp;
 
@@ -52,18 +53,18 @@ impl Ports for World {
     type Sql = SqliteDatabase;
     type Bucket = MemoryBucket;
 
-    fn registry(&self, _key: UseCaseKey) -> &SqliteDatabase {
-        &self.registry
+    fn registry(&self) -> Sealed<'_, Self, SqliteDatabase> {
+        Sealed::new(self, &self.registry)
     }
 
-    fn tenant_database(&self, _key: UseCaseKey, placement: Placement) -> &SqliteDatabase {
+    fn tenant_database(&self, placement: Placement) -> Sealed<'_, Self, SqliteDatabase> {
         match placement {
-            Placement::Shared => &self.tenant_data,
+            Placement::Shared => Sealed::new(self, &self.tenant_data),
         }
     }
 
-    fn published(&self, _key: UseCaseKey) -> &MemoryBucket {
-        &self.bucket
+    fn published(&self) -> Sealed<'_, Self, MemoryBucket> {
+        Sealed::new(self, &self.bucket)
     }
 
     fn now(&self) -> Timestamp {

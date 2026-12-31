@@ -136,10 +136,12 @@ What the probe shows is how the *local runtime* behaves. See
 | `bucket` | The double's own conditions, its failures on demand and its hooks |
 | `schemas` | Every version of a schema is as the file that keeps it says (`schemas/`), and every file has its version |
 
-Three more tests are of another kind: they are code that **must not
-compile**. A statement cannot be made from text, a port cannot be reached
-without the key that only a use case has, and a session for a tenant
-cannot be made outside the function that reads the membership.
+Some tests are of another kind: they are code that **must not compile**.
+A statement cannot be made from text; a store, which comes out of the
+ports sealed, can neither be reached outside the use cases nor handed out
+by ports that did not seal it, for each of the three stores; and a session
+for a tenant cannot be made outside the function that reads the
+membership.
 
 Each is a file of `crates/testkit/examples/` that names the code of the
 error which must refuse it and a phrase of its message, and marks the
@@ -209,8 +211,8 @@ which are listed, and what one of those puts together, or a macro of a
 dependency, is seen by review only.
 
 Where a rule can be a type instead, it is one, and the check is only the
-net behind it: a statement is a value that only the catalogue makes; the
-ports open only with a key that only use cases hold.
+net behind it: a statement is a value that only the catalogue makes; a
+store comes out of the ports sealed, and only the use cases open a seal.
 
 ## Checking the tests
 

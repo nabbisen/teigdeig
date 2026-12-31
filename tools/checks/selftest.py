@@ -245,6 +245,9 @@ class Proofs(Planted):
             # Every other place where a port is implemented.
             "workers/adapters/src/bucket.rs": "impl Bucket for Published {}\n",
             "crates/testkit/src/world.rs": "impl Ports for World {}\n",
+            "crates/testkit/examples/registry_seal_handed_out.rs": "impl Ports for Borrowed<'_> {}\n",
+            "crates/testkit/examples/tenant_data_seal_handed_out.rs": "impl Ports for Borrowed<'_> {}\n",
+            "crates/testkit/examples/bucket_seal_handed_out.rs": "impl Ports for Borrowed<'_> {}\n",
             "crates/testkit/src/sqlite.rs": "impl SqlExecutor for SqliteDatabase {}\n",
             "crates/testkit/src/bucket.rs": "impl teigdeig_app::ports::Bucket for MemoryBucket {}\n",
             "crates/testkit/src/contracts/tests.rs": "impl Bucket for BrokenBucket<'_> {}\n",
@@ -323,6 +326,19 @@ class Proofs(Planted):
             with self.subTest(port=port):
                 self.implemented(f"struct Other;\nimpl teigdeig_app::ports::{port} for Other {{}}\n")
                 self.reports(f"crates/app/src/planted.rs:2: `{port}` is implemented here")
+
+    def test_each_line_of_the_list_of_places_is_needed(self) -> None:
+        for place in proofs.PORT_PLACES:
+            with self.subTest(file=place.file):
+                others = tuple(other for other in proofs.PORT_PLACES if other != place)
+                found = proofs.problems(self.root, others)
+                self.assertEqual(1, len(found), found)
+                self.assertIn(f"{place.file}:", found[0])
+                self.assertIn(f"`{place.port}` is implemented here", found[0])
+
+    def test_an_example_that_is_not_listed_implements_no_port(self) -> None:
+        self.write({"crates/testkit/examples/another.rs": "impl Ports for Borrowed<'_> {}\n"})
+        self.reports("crates/testkit/examples/another.rs:1: `Ports` is implemented here")
 
     def test_a_listed_place_implements_its_own_port_only(self) -> None:
         self.change("workers/adapters/src/bucket.rs", "Published {}\n", "Published {}\nimpl Ports for Published {}\n")
