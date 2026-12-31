@@ -177,11 +177,14 @@ strong:
 - The procedure above, which whoever makes a release follows.
 - The rule that nobody but the architect makes a tag, and only after the
   owner's approval ([how the project works](process.md#what-needs-whose-word)).
-- The host can refuse to move or to delete a tag. **Such a rule is not
-  set yet.** The trunk has one: its history cannot be rewritten and it
-  cannot be deleted.
+- The host refuses to move or to delete any tag, for everybody, by a
+  rule of the repository that the owner asked for on 2026-12-31. A new
+  tag can still be made. The trunk has a rule of the same kind: its
+  history cannot be rewritten and it cannot be deleted.
 
-No gate sees a tag: a gate reads files.
+The rule of the host was read back after it was set. It was not tried
+against the tag `0.1.0`: a trial that failed would have removed what it
+was meant to keep. No gate sees a tag: a gate reads files.
 
 ## When a release was wrong
 

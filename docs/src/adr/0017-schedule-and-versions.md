@@ -202,7 +202,7 @@ Three misreadings have to be made impossible:
 - **What the tools do not hold.** A gate sees files. It cannot see a tag
   on the host, and it cannot keep somebody from changing the two
   constants: it makes such a change a visible one. A tag is kept from
-  being moved or deleted by a rule of the host, where there is one
+  being moved or deleted by a rule of the host
   ([versions and releases](../project/releases.md#what-holds-a-tag)).
 
 ## Revisit when
