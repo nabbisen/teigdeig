@@ -25,7 +25,7 @@ release* here.
 | | |
 |---|---|
 | **Released** | 0.1.0, *Foundation*, on 2026-12-31. It runs on a developer's machine only and must not be deployed for use |
-| **Proposed, and first in line** | *The foundation, corrected*: what the development team's reading of the foundation found. Outlined; it waits for the owner |
+| **Authorized, and first** | *The foundation, corrected*: what the development team's reading of the foundation found. Authorized by the owner on 2026-12-31. No unit is started |
 | **Authorized** | *The studio's first pages* and *Evidence on the real platform*. They do not depend on each other. Neither has started: each waits for one answer of the owner (below) |
 | **In work** | Nothing. The trunk is `0.2.0-dev` |
 | **Deployed** | Nothing, anywhere |
@@ -49,7 +49,7 @@ release* here.
 | Milestone | In one sentence | State | Version |
 |---|---|---|---|
 | Foundation | One thin path through every layer, real at each step | Released | 0.1.0 |
-| The foundation, corrected | Every claim of the foundation is held by a check that can fail | Outlined; proposed to come first | (0.2.0) |
+| The foundation, corrected | Every claim that the first reading found unheld is held by a check that can fail, or is named as a limit | Authorized; it comes first | (0.2.0) |
 | The studio's first pages | A person does in a browser what today only a program can | Authorized | (0.3.0) |
 | Evidence on the real platform | Beliefs about the platform are replaced by measurements, on an account without payment | Authorized | (0.4.0) |
 | Identity and membership | Real people sign in, are invited, and can be removed | Outlined | (0.5.0) |
@@ -78,9 +78,9 @@ owner's authorization by name. *In work*. *Ready for approval*.
                  real platform    └─► Hostnames and delivery ────────────┘
 ```
 
-*The foundation, corrected* is not in the picture: it is proposed to
-come before everything that the arrows lead to, because each of them is
-built on what it corrects. *The studio's first pages* and *Evidence on
+*The foundation, corrected* is not in the picture: it comes before
+everything that the arrows lead to, because each of them is built on
+what it corrects. *The studio's first pages* and *Evidence on
 the real platform* can then be built in either order or side by side. The order from *Identity and membership* on is the architect's
 proposal and depends most on one open decision, D-19: who the first
 customer is. What the public gets is decided as a direction (D-01):
@@ -134,41 +134,41 @@ a tenant's own, a cache, limits, removal of anything, deployment.
 
 ## The foundation, corrected
 
-**State.** Outlined. It is the architect's proposal, made on 2026-12-31,
-that this comes first; neither the milestone nor its RFC has the owner's
-word yet.
+**State.** Authorized by the owner on 2026-12-31, to come before *The
+studio's first pages*. No unit is started.
 
-**Purpose.** Every claim of the foundation is held by a check that can
-fail. The development team read the foundation as the people who have to
-build on it, ran it, and tried to break it. No request to the running
-product reached another tenant's data or anything unpublished. But some
-claims are held by less than the documents say, and would not be noticed
-if they stopped holding.
+**Purpose.** Every claim that the first reading of the foundation found
+unheld is held by a check that can fail, or is named as a limit. The
+development team read the foundation as the people who have to build on
+it, ran it, and tried to break it. No request to the running product
+reached another tenant's data or anything unpublished. But some claims
+were held by less than the documents said, and would not have been
+noticed if they had stopped holding.
 
-**Scope.** In `rfcs/proposed/003-the-foundation-corrected.md`, with what
-was found, in six units:
+**Scope.** In `rfcs/accepted/003-the-foundation-corrected.md`, with what
+was found, in seven units:
 
 1. A check for each claim that had none.
-2. The `policy` gate guards what it says that it guards; an example that
-   must not compile names its error.
-3. What the ports hand out is sealed.
-4. A proof of access opens the stores that it was read from, and no
+2. The `policy` gate guards what it says that it guards.
+3. An example that must not compile names its error.
+4. What the ports hand out is sealed.
+5. A proof of access opens the stores that it was read from, and no
    others.
-5. No statement does work in proportion to what a tenant has stored.
-6. A damaged pointer no longer leaves a publication that cannot end;
-   two answers of the interface; the development key no longer appears
-   in a terminal.
+6. No statement does work in proportion to what a tenant has stored.
+7. A pointer that cannot be read ends a publication as failed instead
+   of leaving it unfinished; two answers of the interface; the quick
+   start no longer prints the development key.
 
 **Why first.** *The studio's first pages* adds a second interface, with
 sessions and forms, on these boundaries. And its first unit that makes a
 page waits for two names (D-18), so the development team is free now.
 
-**Not in it.** The repair of a damaged or lost pointer, which was also
-found: it is planned with *Operations*, and until then it is a stated
-limit. This milestone only makes sure that such a pointer stops no more
-than it must.
+**Not in it, and what stays a limit.** The repair of a missing or
+unreadable pointer is planned with *Operations*. Five places stay held
+by review and a search of the sources, not by the compiler. Both, with
+the other limits, are listed in the RFC under *Limits that remain*.
 
-**Exit criteria.** The acceptance criteria of RFC 003, as the owner accepts them.
+**Exit criteria.** The fourteen acceptance criteria of RFC 003.
 
 ## The studio's first pages
 
@@ -483,10 +483,8 @@ the question can be put, not how it is answered:
 
 ## What waits for the owner
 
-**To be accepted and authorized: RFC 003 and its milestone, *The
-foundation, corrected*.** It changes how a security boundary is held, so
-it needs the owner's word, and the development team starts its first
-unit only then.
+Nothing waits to be authorized. Each unit of *The foundation, corrected*
+starts when the owner hands it over.
 
 The owner's answers that are open, and what each holds:
 

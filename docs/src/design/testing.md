@@ -141,8 +141,8 @@ cannot be made outside the function that reads the membership. Each is an
 example in the documentation of `teigdeig-app` that the compiler has to
 refuse. **Which error refuses it is not checked**: the stable compiler
 does not compare error codes for such an example, so an example that
-fails for another reason passes too ([RFC 003](https://github.com/nabbisen/teigdeig/blob/main/rfcs/proposed/003-the-foundation-corrected.md) proposes the
-correction).
+fails for another reason passes too ([RFC 003](https://github.com/nabbisen/teigdeig/blob/main/rfcs/accepted/003-the-foundation-corrected.md) corrects it; not
+built yet).
 
 ## End to end
 
@@ -206,7 +206,7 @@ therefore tested themselves, permanently, each time the gates run:
   its rule, and defects that are planted into it. **Not yet for every
   part of every rule**: most alternatives of the two patterns that
   forbid can be left out without a case noticing
-  ([RFC 003](https://github.com/nabbisen/teigdeig/blob/main/rfcs/proposed/003-the-foundation-corrected.md) proposes the correction). Each defect must be reported, and nothing else with it
+  ([RFC 003](https://github.com/nabbisen/teigdeig/blob/main/rfcs/accepted/003-the-foundation-corrected.md) corrects it; not built yet). Each defect must be reported, and nothing else with it
   (`tools/checks/selftest.py`).
 - **The comparison of two tenants.** The test that every statement on
   tenant data sees one tenant runs a second time against statements that

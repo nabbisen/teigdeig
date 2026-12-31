@@ -17,14 +17,13 @@ The design is settled; work may start, or is under way.
 | ID | Title | Milestone |
 |----|-------|-----------|
 | 002 | [The studio's first pages](./accepted/002-the-studios-first-pages.md) | *The studio's first pages*. Accepted on 2026-12-31. No unit is handed over yet |
+| 003 | [The foundation, corrected](./accepted/003-the-foundation-corrected.md) | *The foundation, corrected*, which comes first. Accepted on 2026-12-31, after two independent readings. Its [handoff](./handoffs/003-the-foundation-corrected/README.md) has seven units; none is started |
 
 ### Proposed
 
 Open for review. Nobody builds these yet.
 
-| ID | Title | Milestone |
-|----|-------|-----------|
-| 003 | [The foundation, corrected](./proposed/003-the-foundation-corrected.md) | *The foundation, corrected*. Proposed on 2026-12-31, after the development team's reading of the foundation. It changes how a security boundary is held, and waits for the owner |
+Nothing at the moment.
 
 ### Implemented
 

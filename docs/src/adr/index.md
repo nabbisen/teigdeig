@@ -21,7 +21,7 @@ Every record has the same parts:
 | Status | Meaning |
 |---|---|
 | Proposed | A direction with reasons. Nothing may be built on it yet. |
-| Accepted | In force. The code and the documents follow it. |
+| Accepted | In force. The code and the documents follow it. A record that is accepted and not built yet says so, here and in its first lines |
 | Deferred | Deliberately not decided yet. The record says what decides it. |
 | Rejected | Considered and not chosen. Kept so that it is not proposed again unknowingly. |
 | Superseded | Replaced by a later record, which it names. |
@@ -64,3 +64,4 @@ waits for the owner.
 | [0017](0017-schedule-and-versions.md) | A schedule without dates; versions and the release cycle | Accepted |
 | [0018](0018-the-baseline-needs-no-payment.md) | The baseline needs no payment | Accepted |
 | [0019](0019-how-html-is-made.md) | How HTML is made: a small builder of our own | Accepted |
+| [0020](0020-proofs-bound-to-their-stores.md) | A proof of access is bound to the stores that it was read from | Accepted; not built yet |

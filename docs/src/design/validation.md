@@ -92,7 +92,7 @@ bucket and 37 of SQL at the time of writing, each in the report by name.
 | A violated constraint — a key, `NOT NULL`, `CHECK`, a foreign key, the kind of a column — is an error whose text ends with `SQLITE_CONSTRAINT` and the extended name of the constraint | The probe |
 | A statement that cannot run — no such table, no such column, no SQL — is an error whose text ends with `SQLITE_ERROR`; one with too few or too many values says `Wrong number of parameter bindings for SQL query.` | The probe |
 | The error that a Worker catches repeats its text in its `cause`; the adapter keeps one copy | The probe's report |
-| A partial unique index is accepted | The end-to-end gate, which applies the migrations. That it is this index which refuses a second open publication has no test of its own yet ([RFC 003](https://github.com/nabbisen/teigdeig/blob/main/rfcs/proposed/003-the-foundation-corrected.md) proposes one) |
+| A partial unique index is accepted | The end-to-end gate, which applies the migrations. That it is this index which refuses a second open publication has no test of its own yet ([RFC 003](https://github.com/nabbisen/teigdeig/blob/main/rfcs/accepted/003-the-foundation-corrected.md) adds one; not built yet) |
 
 Two things were found by reading the source of the `worker` crate (0.10.0)
 and not by observation, and they shape the adapter. Its wrapper around the

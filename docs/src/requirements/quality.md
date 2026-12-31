@@ -163,7 +163,7 @@ and what Japanese asks for in particular.
 | Q-ENG-6 | Product code has no `unsafe` and does not panic. | Working assumption | Built |
 | Q-ENG-7 | A schema that was released is never edited; it changes by a new migration. | Established | Built: the two migrations of 0.1.0 are frozen, and the `policy` gate refuses a change of either |
 | Q-ENG-8 | A test double behaves as the thing that it stands for: what a store must do is written once, and asked of the double and of the real thing. | Working assumption | Built for SQL and for the bucket, in the local runtime ([testing](../design/testing.md#the-contracts-of-the-ports)). Planned on the platform: *Evidence on the real platform* |
-| Q-ENG-9 | A test or a check that guards a rule is shown to fail when the rule is broken. | Working assumption | Built for the checks of the `policy` gate, the comparison of tenants and the contracts of the ports, on every run; done by hand for the rest ([testing](../design/testing.md#checking-the-tests)). The first reading of the foundation found tests and checks that could not fail for the reason that they name; RFC 003, which is proposed, corrects them |
+| Q-ENG-9 | A test or a check that guards a rule is shown to fail when the rule is broken. | Working assumption | Built for the checks of the `policy` gate, the comparison of tenants and the contracts of the ports, on every run; done by hand for the rest ([testing](../design/testing.md#checking-the-tests)). The first reading of the foundation found tests and checks that could not fail for the reason that they name; RFC 003, which is accepted and not built yet, corrects them |
 
 ## Documentation
 

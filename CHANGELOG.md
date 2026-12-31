@@ -51,8 +51,10 @@ and rules. The version of the trunk is `0.2.0-dev`: not a release.
 - The development team read the foundation, ran it and tried to break
   it. No request reached another tenant's data or anything unpublished.
   Claims that are held by less than the documents said are listed in
-  RFC 003, *The foundation, corrected*, which is proposed. Until it is
-  built, the design pages say where they said too much: about the proofs
+  RFC 003, *The foundation, corrected*. The owner accepted it and
+  authorized its milestone to come first; nothing of it is built yet.
+  How a proof of access will be kept shut is decision record 0020.
+  Until it is built, the design pages say where they said too much: about the proofs
   of access, about the examples that must not compile and the self-test
   of the `policy` gate, about what the bucket's keys contain, and about
   a damaged or lost pointer, which nothing repairs yet.

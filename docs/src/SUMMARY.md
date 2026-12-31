@@ -59,6 +59,7 @@
   - [0017 — Schedule and versions](adr/0017-schedule-and-versions.md)
   - [0018 — The baseline needs no payment](adr/0018-the-baseline-needs-no-payment.md)
   - [0019 — How HTML is made](adr/0019-how-html-is-made.md)
+  - [0020 — Proofs bound to their stores](adr/0020-proofs-bound-to-their-stores.md)
 
 # Project
 

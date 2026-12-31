@@ -2,6 +2,11 @@
 
 **Status.** Accepted
 
+**Changed by [0020](0020-proofs-bound-to-their-stores.md)** in rule 8: the
+key that opened a port was handed to whatever implemented the ports, and
+could be passed on. A port will hand its store out sealed instead, and no
+key travels. Decided on 2026-12-31, and not built yet.
+
 ## Context
 
 Most of teigdeig is computation that has nothing to do with Cloudflare:

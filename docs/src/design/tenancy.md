@@ -50,8 +50,8 @@ open_session(principal, tenant)
 > two rows of the table below hold against code that only *uses* the
 > ports. A crate that *implements* them can get a session that no check
 > on the real stores made, and can take a store out. No request can do
-> that; code that passed review could. [RFC 003](https://github.com/nabbisen/teigdeig/blob/main/rfcs/proposed/003-the-foundation-corrected.md) proposes the correction. Until
-> it is built, the search of the `policy` gate that is described below
+> that; code that passed review could. [RFC 003](https://github.com/nabbisen/teigdeig/blob/main/rfcs/accepted/003-the-foundation-corrected.md) corrects it; it is accepted and
+> not built yet. Until it is, the search of the `policy` gate that is described below
 > the table is also weaker than it says.
 
 A function that did not authorize has no session, so it cannot open a
