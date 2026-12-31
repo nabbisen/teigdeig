@@ -20,7 +20,7 @@ and take its cores.
 
    | Gate | What it checks |
    |---|---|
-   | `policy` | The project's own rules: the dependency graph, where proofs of access are made and where SQL is run as text, the Workers' bindings, where tests live, versions that must agree, the workflows of continuous integration, the shape of the book, the RFC folders, what must not be committed |
+   | `policy` | The project's own rules: the dependency graph, where proofs of access are made and where SQL is run as text, the Workers' bindings, where tests live, versions that must agree, the version of the workspace and the changelog, the workflows of continuous integration, the shape of the book, the RFC folders, what must not be committed |
    | `fmt` | Formatting of the Rust code |
    | `lint` | Clippy with the workspace's lints, warnings as errors, for the native target and for WebAssembly |
    | `test` | The tests of the workspace |

@@ -8,4 +8,4 @@ returns one line for each thing that is wrong.
 Run them all with `python3 tools/gate.py policy`.
 """
 
-CHECKS = ("layers", "proofs", "bindings", "placement", "versions", "workflows", "book", "rfcs", "content")
+CHECKS = ("layers", "proofs", "bindings", "placement", "versions", "release", "workflows", "book", "rfcs", "content")

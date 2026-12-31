@@ -17,12 +17,13 @@ by the check `content` in this very file.
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 import tempfile
 import unittest
 from pathlib import Path
 
-from . import anchors, bindings, book, content, layers, placement, proofs, rfcs, versions, workflows
+from . import anchors, bindings, book, content, layers, placement, proofs, release, rfcs, versions, workflows
 from .common import ROOT
 
 COMMIT = "0123456789abcdef0123456789abcdef01234567"
@@ -471,6 +472,117 @@ class Versions(Planted):
     def test_a_lock_file_with_another_version_is_refused(self) -> None:
         self.change("package-lock.json", "5.20261217.1", "5.20261218.0")
         self.reports("package.json: miniflare must be one exact version that the lock file has")
+
+
+class Release(Planted):
+    def tree(self) -> dict[str, str]:
+        return {
+            "Cargo.toml": '[workspace]\nmembers = ["crates/*", "workers/*"]\n\n[workspace.package]\nversion = "0.10.0"\n',
+            "crates/core/Cargo.toml": '[package]\nname = "core"\nversion.workspace = true\n',
+            "workers/studio/Cargo.toml": '[package]\nname = "studio"\nversion.workspace = true\n',
+            "CHANGELOG.md": (
+                "# Changelog\n\n## Unreleased\n\nNothing yet.\n\n## 0.10.0 — 2027-05-01\n\nTenth.\n\n"
+                "## 0.9.0 — 2027-04-01\n\nNinth.\n\n### Known limits\n\n## 0.1.0 — 2026-12-31\n\nFirst.\n"
+            ),
+        }
+
+    def setUp(self) -> None:
+        super().setUp()
+        # One released migration, and one that is not released yet.
+        text = "create table t (id);\n"
+        self.write({"migrations/registry/0001_registry.sql": text, "migrations/registry/0002_more.sql": "create table u (id);\n"})
+        self.released = {
+            "migrations/registry/0001_registry.sql": ("0.1.0", hashlib.sha256(text.encode()).hexdigest())
+        }
+
+    def reports(self, *expected: str) -> None:  # type: ignore[override]
+        super().reports(release.problems(self.root, self.released), *expected)
+
+    def test_the_tree_as_it_is_holds(self) -> None:
+        self.reports()
+
+    def test_a_released_migration_that_was_edited_is_refused(self) -> None:
+        self.change("migrations/registry/0001_registry.sql", "(id)", "(id, name)")
+        self.reports("migrations/registry/0001_registry.sql: the migration was released with 0.1.0 and has changed")
+
+    def test_a_released_migration_that_is_gone_is_refused(self) -> None:
+        self.remove("migrations/registry/0001_registry.sql")
+        self.reports("migrations/registry/0001_registry.sql: the migration was released with 0.1.0 and is gone")
+
+    def test_a_migration_that_is_not_released_may_change(self) -> None:
+        self.change("migrations/registry/0002_more.sql", "(id)", "(id, name)")
+        self.reports()
+
+    def test_the_migrations_of_the_repository_are_the_released_ones(self) -> None:
+        # The real list, on the real files: the list itself must be right.
+        found = [line for line in release.problems(ROOT) if line.startswith("migrations/")]
+        self.assertEqual(found, [])
+
+    def test_the_trunk_on_its_way_to_the_next_version_holds(self) -> None:
+        self.change("Cargo.toml", '"0.10.0"', '"0.11.0-dev"')
+        self.reports()
+
+    def test_a_candidate_of_a_correction_holds(self) -> None:
+        self.change("Cargo.toml", '"0.10.0"', '"0.10.1-rc.2"')
+        self.reports()
+
+    def test_a_major_version_that_the_owner_did_not_decide_is_refused(self) -> None:
+        self.change("Cargo.toml", '"0.10.0"', '"1.0.0-dev"')
+        self.reports("Cargo.toml: the version 1.0.0-dev is of series 1; a major version is the owner's explicit decision")
+
+    def test_a_released_major_version_is_refused_too(self) -> None:
+        self.change("Cargo.toml", '"0.10.0"', '"1.0.0"')
+        self.change("CHANGELOG.md", "## 0.10.0 — 2027-05-01", "## 1.0.0 — 2027-06-01\n\nFirst major.\n\n## 0.10.0 — 2027-05-01")
+        self.reports("Cargo.toml: the version 1.0.0 is of series 1")
+
+    def test_a_version_of_two_numbers_is_refused(self) -> None:
+        self.change("Cargo.toml", '"0.10.0"', '"0.10"')
+        self.reports("Cargo.toml: the version of the workspace is '0.10'; a version is three numbers")
+
+    def test_a_letter_in_front_is_refused(self) -> None:
+        self.change("Cargo.toml", '"0.10.0"', '"v0.10.0"')
+        self.reports("Cargo.toml: the version of the workspace is 'v0.10.0'")
+
+    def test_another_suffix_is_refused(self) -> None:
+        self.change("Cargo.toml", '"0.10.0"', '"0.11.0-beta"')
+        self.reports("Cargo.toml: the version of the workspace is '0.11.0-beta'")
+
+    def test_a_crate_with_a_version_of_its_own_is_refused(self) -> None:
+        self.change("workers/studio/Cargo.toml", "version.workspace = true", 'version = "0.10.0"')
+        self.reports("workers/studio/Cargo.toml: a crate takes its version from the workspace")
+
+    def test_the_changelog_begins_with_what_is_unreleased(self) -> None:
+        self.change("CHANGELOG.md", "## Unreleased\n\nNothing yet.\n\n", "")
+        self.reports("CHANGELOG.md: the first section is “Unreleased”")
+
+    def test_a_release_without_its_day_is_refused(self) -> None:
+        self.change("CHANGELOG.md", "## 0.9.0 — 2027-04-01", "## 0.9.0 — not yet released")
+        self.reports("CHANGELOG.md: the section “0.9.0 — not yet released” is not a release")
+
+    def test_a_release_with_a_letter_in_front_is_refused(self) -> None:
+        self.change("CHANGELOG.md", "## 0.9.0 — 2027-04-01", "## v0.9.0 — 2027-04-01")
+        self.reports("CHANGELOG.md: the section “v0.9.0 — 2027-04-01” is not a release")
+
+    def test_versions_are_ordered_as_numbers_not_as_text(self) -> None:
+        # As text, "0.9.0" sorts after "0.10.0". As numbers it comes before.
+        self.change("CHANGELOG.md", "## 0.10.0 — 2027-05-01\n\nTenth.\n\n## 0.9.0 — 2027-04-01\n\nNinth.",
+                    "## 0.9.0 — 2027-04-01\n\nNinth.\n\n## 0.10.0 — 2027-05-01\n\nTenth.")
+        self.reports(
+            "CHANGELOG.md: the releases stand newest first",
+            "Cargo.toml: the version 0.10.0 has no suffix, so it is a release, and the newest release in the changelog is 0.9.0",
+        )
+
+    def test_a_release_that_stands_twice_is_refused(self) -> None:
+        self.change("CHANGELOG.md", "## 0.1.0 — 2026-12-31", "## 0.9.0 — 2026-12-31")
+        self.reports("CHANGELOG.md: the releases stand newest first, each once")
+
+    def test_a_version_without_a_suffix_is_the_newest_release(self) -> None:
+        self.change("Cargo.toml", '"0.10.0"', '"0.11.0"')
+        self.reports("Cargo.toml: the version 0.11.0 has no suffix, so it is a release, and the newest release in the changelog is 0.10.0")
+
+    def test_the_trunk_cannot_be_on_its_way_to_a_version_that_exists(self) -> None:
+        self.change("Cargo.toml", '"0.10.0"', '"0.10.0-dev"')
+        self.reports("Cargo.toml: the version 0.10.0-dev is on its way to a version that is not newer")
 
 
 class Workflows(Planted):
