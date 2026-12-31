@@ -56,7 +56,7 @@ python3 tools/gate.py --list
 | `policy` | The rules of the project that no compiler checks are kept (below) |
 | `fmt` | The code is formatted |
 | `lint` | Clippy reports nothing, natively and for WebAssembly; the tools parse |
-| `test` | Every test passes |
+| `test` | Every test passes, and each example that must not compile is refused by the error that it names |
 | `docs` | This book builds and its links lead somewhere; the API documentation builds without a warning, for the crates and for the Workers |
 | `deny` | No dependency has a known vulnerability, an unaccepted licence or an unknown source |
 | `wasm` | Both Workers build, stay within their sizes and name nothing of the machine that built them, and the public one contains nothing of the studio |

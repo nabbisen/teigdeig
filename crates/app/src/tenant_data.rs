@@ -26,17 +26,9 @@ use crate::statements::{self as sql, Scope, Sql};
 ///
 /// Made by [`crate::control::open_session`] and nowhere else: there is a
 /// session only where the registry was asked. Every use case of a tenant
-/// takes one, and nothing else opens the data of a tenant.
-///
-/// ```compile_fail
-/// use teigdeig_app::ports::Placement;
-/// use teigdeig_app::tenant_data::TenantSession;
-/// use teigdeig_core::authz::TenantAccess;
-///
-/// fn forge(access: TenantAccess) -> TenantSession {
-///     TenantSession::new(access, Placement::Shared)
-/// }
-/// ```
+/// takes one, and nothing else opens the data of a tenant. The test kit has an
+/// example of a session made elsewhere, which the compiler has to refuse:
+/// `crates/testkit/examples/session_without_membership.rs`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct TenantSession {
     access: TenantAccess,

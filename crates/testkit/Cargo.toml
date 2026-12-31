@@ -21,5 +21,23 @@ teigdeig-port-contracts.workspace = true
 serde_json.workspace = true
 teigdeig-api.workspace = true
 
+# Nothing switches this on. Each example that must not compile asks for it, so
+# that no build, lint or test compiles one; a step of the `test` gate has the
+# compiler check them with it (tools/compile_fail.py).
+[features]
+compile-fail = []
+
+[[example]]
+name = "port_without_key"
+required-features = ["compile-fail"]
+
+[[example]]
+name = "session_without_membership"
+required-features = ["compile-fail"]
+
+[[example]]
+name = "statement_from_parts"
+required-features = ["compile-fail"]
+
 [lints]
 workspace = true

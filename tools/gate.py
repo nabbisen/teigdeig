@@ -11,7 +11,7 @@ The gates:
     policy   the rules of the project that no compiler checks
     fmt      the code is formatted
     lint     the code has no warning, natively and for WebAssembly
-    test     the tests pass
+    test     the tests pass, and what must not compile is refused
     docs     the book builds, its links lead somewhere, the API docs build
     deny     the dependencies have no known vulnerability, an accepted
              licence and a known source
@@ -137,7 +137,10 @@ def lint() -> bool:
 
 
 def test() -> bool:
-    return commands((heavy(["cargo", "test", "--locked"]), build_environment()))
+    holds = commands((heavy(["cargo", "test", "--locked"]), build_environment()))
+    # The examples that must not compile, each refused for the reason that it
+    # names. No test compiles them: a failure to compile is not a test.
+    return commands(([sys.executable, "-B", "tools/compile_fail.py"], None)) and holds
 
 
 def docs() -> bool:

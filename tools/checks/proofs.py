@@ -86,7 +86,8 @@ class Place(NamedTuple):
 PORTS = ("Ports", "SqlExecutor", "Bucket")
 # Where each may be implemented: the adapters, the studio's `Platform`, and
 # the stand-ins of the test kit. A later place is one more line here and one
-# more case in the self-test.
+# more case in the self-test; so is an example of the test kit that must not
+# compile and implements a port to show why.
 PORT_PLACES = (
     Place("Ports", "workers/studio/src/platform.rs"),
     Place("Ports", "crates/testkit/src/world.rs"),

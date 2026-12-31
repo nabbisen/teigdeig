@@ -139,12 +139,16 @@ What the probe shows is how the *local runtime* behaves. See
 Three more tests are of another kind: they are code that **must not
 compile**. A statement cannot be made from text, a port cannot be reached
 without the key that only a use case has, and a session for a tenant
-cannot be made outside the function that reads the membership. Each is an
-example in the documentation of `teigdeig-app` that the compiler has to
-refuse. **Which error refuses it is not checked**: the stable compiler
-does not compare error codes for such an example, so an example that
-fails for another reason passes too ([RFC 003](https://github.com/nabbisen/teigdeig/blob/main/rfcs/accepted/003-the-foundation-corrected.md) corrects it; not
-built yet).
+cannot be made outside the function that reads the membership.
+
+Each is a file of `crates/testkit/examples/` that names the code of the
+error which must refuse it and a phrase of its message, and marks the
+lines where that error may stand. Its line in the manifest asks for the
+feature `compile-fail`, which nothing switches on, so no build, lint or
+test compiles it. A step of the `test` gate (`tools/compile_fail.py`) has
+the compiler check each one with the feature, and fails unless it is
+refused, and every error has that code and that phrase and stands on a
+marked line.
 
 ## End to end
 
@@ -210,7 +214,7 @@ ports open only with a key that only use cases hold.
 
 ## Checking the tests
 
-A test that cannot fail proves nothing. Three of the test suites are
+A test that cannot fail proves nothing. Four of the test suites are
 therefore tested themselves, permanently, each time the gates run:
 
 - **The policy checks.** For every check there is a small tree that keeps
@@ -228,6 +232,11 @@ therefore tested themselves, permanently, each time the gates run:
   promise each — a batch that is not atomic, a count that is stale, a
   constraint taken for something else, a write that ignores its condition
   or trusts a digest — and must find each by name.
+- **The step of the examples that must not compile.** It is first given
+  small examples of its own, which the compiler reads: one that compiles,
+  one refused with another code, one refused on a line that is not marked,
+  one that fails twice, once rightly. It must report each
+  (`tools/compile_fail_cases.py`).
 
 Beyond that, defects were planted by hand during the kickoff, one at a
 time, to see whether the tests notice. Each copy was restored afterwards.

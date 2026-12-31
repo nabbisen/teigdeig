@@ -86,14 +86,9 @@ impl<T: Into<SqlValue>> From<Option<T>> for SqlValue {
 ///
 /// Only this crate makes one. An adapter reads it and runs it. Code outside
 /// this crate cannot put a statement together, and so cannot run SQL that
-/// is not in the catalogue, or bind a tenant of its own choice:
-///
-/// ```compile_fail
-/// use teigdeig_app::ports::Statement;
-/// use teigdeig_app::statements::ENTRIES;
-///
-/// let forged = Statement { sql: &ENTRIES, values: Vec::new() };
-/// ```
+/// is not in the catalogue, or bind a tenant of its own choice. The test kit
+/// has an example of it that the compiler has to refuse:
+/// `crates/testkit/examples/statement_from_parts.rs`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Statement {
     sql: &'static Sql,
@@ -329,15 +324,9 @@ impl Placement {
 ///
 /// The stores of a [`Ports`] are handed out against this value, and only
 /// this crate can make it. Code that holds the ports — the interface, a
-/// Worker — passes them to a use case and cannot reach into a store itself:
-///
-/// ```compile_fail
-/// use teigdeig_app::ports::{Ports, UseCaseKey};
-///
-/// fn reach<P: Ports>(ports: &P) {
-///     let _bucket = ports.published(UseCaseKey(()));
-/// }
-/// ```
+/// Worker — passes them to a use case and cannot reach into a store itself
+/// (`crates/testkit/examples/port_without_key.rs`, which the compiler has to
+/// refuse).
 ///
 /// An adapter is given the key with every call, and has no use for it: it
 /// holds the stores already.
