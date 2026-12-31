@@ -25,6 +25,7 @@ release* here.
 | | |
 |---|---|
 | **Released** | 0.1.0, *Foundation*, on 2026-12-31. It runs on a developer's machine only and must not be deployed for use |
+| **Proposed, and first in line** | *The foundation, corrected*: what the development team's reading of the foundation found. Outlined; it waits for the owner |
 | **Authorized** | *The studio's first pages* and *Evidence on the real platform*. They do not depend on each other. Neither has started: each waits for one answer of the owner (below) |
 | **In work** | Nothing. The trunk is `0.2.0-dev` |
 | **Deployed** | Nothing, anywhere |
@@ -48,16 +49,17 @@ release* here.
 | Milestone | In one sentence | State | Version |
 |---|---|---|---|
 | Foundation | One thin path through every layer, real at each step | Released | 0.1.0 |
-| The studio's first pages | A person does in a browser what today only a program can | Authorized | (0.2.0) |
-| Evidence on the real platform | Beliefs about the platform are replaced by measurements, on an account without payment | Authorized | (0.3.0) |
-| Identity and membership | Real people sign in, are invited, and can be removed | Outlined | (0.4.0) |
-| Hostnames and delivery | Every tenant has a name of its own; the public side is fast and cheap | Outlined | (0.5.0) |
-| Content model and workflow | Tenants shape their own kinds of content | Outlined | (0.6.0) |
-| Media | Images and files | Outlined | (0.7.0) |
-| What visitors get | A tenant without a developer has pages that its visitors can read and use | Outlined; depends on D-19 | (0.8.0) |
-| Operations | Limits, export, backups, and everything needed to run it for others | Outlined | (0.9.0) |
-| Hardening | Others try to break it; it is measured at scale; it is audited | Outlined | (0.10.0) |
-| *Not shaped yet* | See *After the named milestones* | — | (0.11.0 and later) |
+| The foundation, corrected | Every claim of the foundation is held by a check that can fail | Outlined; proposed to come first | (0.2.0) |
+| The studio's first pages | A person does in a browser what today only a program can | Authorized | (0.3.0) |
+| Evidence on the real platform | Beliefs about the platform are replaced by measurements, on an account without payment | Authorized | (0.4.0) |
+| Identity and membership | Real people sign in, are invited, and can be removed | Outlined | (0.5.0) |
+| Hostnames and delivery | Every tenant has a name of its own; the public side is fast and cheap | Outlined | (0.6.0) |
+| Content model and workflow | Tenants shape their own kinds of content | Outlined | (0.7.0) |
+| Media | Images and files | Outlined | (0.8.0) |
+| What visitors get | A tenant without a developer has pages that its visitors can read and use | Outlined; depends on D-19 | (0.9.0) |
+| Operations | Limits, export, backups, and everything needed to run it for others | Outlined | (0.10.0) |
+| Hardening | Others try to break it; it is measured at scale; it is audited | Outlined | (0.11.0) |
+| *Not shaped yet* | See *After the named milestones* | — | (0.12.0 and later) |
 
 **The states.** *Outlined*: a name, a purpose and a scope; nothing is
 built for it. *Authorized*: exit criteria that can be checked, and the
@@ -76,9 +78,10 @@ owner's authorization by name. *In work*. *Ready for approval*.
                  real platform    └─► Hostnames and delivery ────────────┘
 ```
 
-*The studio's first pages* and *Evidence on the real platform* can be
-built in either order or side by side; whichever is released first is
-0.2.0. The order from *Identity and membership* on is the architect's
+*The foundation, corrected* is not in the picture: it is proposed to
+come before everything that the arrows lead to, because each of them is
+built on what it corrects. *The studio's first pages* and *Evidence on
+the real platform* can then be built in either order or side by side. The order from *Identity and membership* on is the architect's
 proposal and depends most on one open decision, D-19: who the first
 customer is. What the public gets is decided as a direction (D-01):
 structured content always, and pages baked at publication. A milestone that turns out too
@@ -128,6 +131,44 @@ Its RFC, with the evidence for each exit criterion, is
 
 **Not in it, on purpose.** Real sign-in, pages, media, kinds of content of
 a tenant's own, a cache, limits, removal of anything, deployment.
+
+## The foundation, corrected
+
+**State.** Outlined. It is the architect's proposal, made on 2026-12-31,
+that this comes first; neither the milestone nor its RFC has the owner's
+word yet.
+
+**Purpose.** Every claim of the foundation is held by a check that can
+fail. The development team read the foundation as the people who have to
+build on it, ran it, and tried to break it. No request to the running
+product reached another tenant's data or anything unpublished. But some
+claims are held by less than the documents say, and would not be noticed
+if they stopped holding.
+
+**Scope.** In `rfcs/proposed/003-the-foundation-corrected.md`, with what
+was found, in six units:
+
+1. A check for each claim that had none.
+2. The `policy` gate guards what it says that it guards; an example that
+   must not compile names its error.
+3. What the ports hand out is sealed.
+4. A proof of access opens the stores that it was read from, and no
+   others.
+5. No statement does work in proportion to what a tenant has stored.
+6. A damaged pointer no longer leaves a publication that cannot end;
+   two answers of the interface; the development key no longer appears
+   in a terminal.
+
+**Why first.** *The studio's first pages* adds a second interface, with
+sessions and forms, on these boundaries. And its first unit that makes a
+page waits for two names (D-18), so the development team is free now.
+
+**Not in it.** The repair of a damaged or lost pointer, which was also
+found: it is planned with *Operations*, and until then it is a stated
+limit. This milestone only makes sure that such a pointer stops no more
+than it must.
+
+**Exit criteria.** The acceptance criteria of RFC 003, as the owner accepts them.
 
 ## The studio's first pages
 
@@ -383,7 +424,7 @@ system.
 ## After the named milestones
 
 Series 0 goes on for as long as the owner has not decided a first major
-version: 0.11.0, 0.12.0, and further. What is known to be wanted and has
+version: 0.12.0, 0.13.0, and further. What is known to be wanted and has
 no milestone yet:
 
 - a review of content by a second person, scheduled publication;
@@ -442,8 +483,12 @@ the question can be put, not how it is answered:
 
 ## What waits for the owner
 
-Nothing waits to be authorized. The owner's answers that are open, and
-what each holds:
+**To be accepted and authorized: RFC 003 and its milestone, *The
+foundation, corrected*.** It changes how a security boundary is held, so
+it needs the owner's word, and the development team starts its first
+unit only then.
+
+The owner's answers that are open, and what each holds:
 
 1. **D-18**, for *The studio's first pages*: two names — who makes the
    pass by hand, and who reads the Japanese as their own language. The

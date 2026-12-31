@@ -68,7 +68,7 @@ Two boundaries carry most of the weight:
 | **A request claims another hostname** | The hostname comes from the runtime; no header that claims one is read; one canonical spelling | Confirmation of the behaviour on the real platform |
 | **A hostname is taken over** | The registry's key decides who holds a name; only an operator binds; reserved names; nothing is ever rebound | Proof that a tenant controls a domain; the state of certificates; removal that is safe against delayed writers |
 | **One tenant's page is served for another from a cache** | No cache: the platform's cache is off and a gate keeps it off; documents `no-cache`, everything else `no-store` | A cache whose keys contain the tenant |
-| **A publication is seen half done, or damaged** | Immutable releases; verification before activation; one conditional write; every object checked against its digest when it is read; a publication can fail only before the pointer is touched, so "failed" never describes a site that changed | Repair of a damaged object |
+| **A publication is seen half done, or damaged** | Immutable releases; verification before activation; one conditional write; the manifest hashed on every request, and every document compared with the size and the checksum that the store recorded, before it is served; a publication can fail only before the pointer is touched, so "failed" never describes a site that changed | Repair of a damaged object |
 | **A delayed writer brings an old release back** | The pointer's version and generation; the order of activation | — |
 | **Content attacks its readers** | The only public type is JSON, from a fixed list; `nosniff`; a content security policy that allows nothing; one rule for all stored text, which refuses control characters and every line break but the line feed, and repairs nothing | Rules for HTML and for media before either exists. Characters that change the direction of text or cannot be seen are still accepted: whether to refuse them is an open question for the studio's pages, which will show such text to people |
 | **Injection into SQL** | Every statement is static text with bound parameters, in one catalogue | — |
@@ -78,7 +78,7 @@ Two boundaries carry most of the weight:
 | **Requests that the server makes for an attacker (SSRF)** | Does not apply: the Workers call their bindings and nothing else | Rules before the first webhook or import |
 | **Somebody runs up the bill** | Only the bounds on one request, above. Nothing limits how many requests are made | Rate limits, quotas for each tenant, alarms; a cache — see [what a request costs](delivery.md#what-a-request-costs) |
 | **An operator, or a stolen operator account, reads content** | Operators have no permission on content and are not members | An audit log; support access that is limited in time and recorded |
-| **Details of a failure leak** | Problems name a kind and never quote a store's error; the details go to the log. Neither Worker leaves an answer to the runtime, whose answer to an error would carry the error's text: whatever fails, the answer is one of the Worker's own. The key of the sign-in does not print itself, as part of a request or of the configuration | A policy for what logs may contain, and for how long |
+| **Details of a failure leak** | Problems name a kind and never quote a store's error; the details go to the log. Neither Worker leaves an answer to the runtime, whose answer to an error would carry the error's text: whatever fails once a Worker runs, the answer is one of the Worker's own. Some malformed requests never reach a Worker — two `Host` headers, a length that is no number — and the runtime answers them itself, without a problem document: seen in the local runtime, not known of the platform. The key of the sign-in does not print itself, as part of a request or of the configuration | A policy for what logs may contain, and for how long |
 | **Identifiers collide, or a time is wrong** | Nothing rests on an identifier being unknown: an identifier names a thing and never opens it. A second identifier that equals a first is refused by the key of its table. The studio tries the clock and the random generator when a request begins, and without them answers every request with 503. A runtime without a clock cannot be had in a test: of this, only the answer is tested | — |
 | **Code that exists for tests is reachable where tenants are** | The probe is a Worker of its own with stores of its own, answers only where the environment calls itself `development`, and is never deployed; the door that damages the bucket exists only inside the tool that starts the local runtime for the tests. The `policy` gate refuses a product crate that depends on anything made for tests, and a probe that names a store of the product | — |
 | **A dependency is replaced or compromised** | See below | Notices of third-party licences; signed releases |
@@ -119,8 +119,9 @@ What keeps it from becoming an accident:
   A Worker deployed from it answers 503 to everything.
 - Without the key, a caller learns nothing: not whether an address exists,
   not whether a principal does.
-- The key is compared through digests, in a time that does not depend on
-  where two values differ.
+- The key is compared through digests, by code that is written to take a
+  time that does not depend on where two values differ. No test shows
+  that.
 
 ## The supply chain
 

@@ -417,11 +417,12 @@ answer depends on what it is:
 | Carries text — an entry | The sign-in page with what was sent inside it: *You are signed out. Your text is not saved. It is kept only in this page: sign in here, and do not close it.* | *This form was written while somebody else was signed in. It is not saved, and it is not shown here.* Nothing is given back |
 | Carries no text — *Publish*, a role | The sign-in page: *You are signed out. Nothing was done. Sign in and look at the page again.* | *This form belonged to another sign-in. Nothing was done.* |
 
-**That sign-in page holds two forms, one inside the other, and each is
-checked by itself.** The sign-in is a form of the browser, with its own
-token, and that token carries out the sign-in. The form that was given
-back travels inside it unchanged — its fields, its name on the studio's
-list of forms, its key and its own token. After the sign-in it is shown
+**That sign-in page has one form — HTML allows no form inside a form —
+and the studio checks it as two.** It is the sign-in, a form of the
+browser, with its own token, and that token carries out the sign-in. The
+form that was given back travels in it as hidden fields, unchanged — its
+fields, its name on the studio's list of forms, its key and its own
+token. After the sign-in it is shown
 again only if its token is valid for the principal who has just signed
 in: that is what "written by" means, and nothing is stored on the server
 for it. The person gets the form with what they typed, marked as not
@@ -455,7 +456,7 @@ each takes one kind of proof of who asks, and never the other's:
 
 | Addresses | Proof | Changes by |
 |---|---|---|
-| The pages | The cookie of a session | `POST` only. A `GET` never changes anything |
+| The pages | The cookie of a session | `POST` only. A `GET` changes nothing of anybody's work and nothing that a person could see or be asked about: it renews the browser's secret, and it may record that the session was used (below) |
 | The interface for programs, under `/v0` | The key of development in a header, as today | Its own methods, as today |
 
 **The interface for programs never reads a cookie.** A browser cannot be
@@ -966,6 +967,30 @@ every combination there:
 13. **Old browsers.** A browser that sends no `Origin` with a form is
     refused. All browsers in support send it. *The protocol of the pass
     by hand names the oldest that were tried.*
+
+14. **What the first reading by those who build it asked for** (unit
+    001-01). Two of its questions were sentences that could be read in
+    two ways, and are corrected above: the form that is given back, and
+    what a `GET` may change. The rest is answered here before the first
+    unit of this RFC is handed over. *The architect.*
+    - Recording the time of every page would make every page a write to
+      the registry. How coarse the record may be, with the limit of 60
+      minutes kept as the least that a person gets.
+    - A guarded update that changes nothing does not end a batch. How
+      the event of a change is tied to a change that makes no row.
+    - The addresses of the pages, written out, and the short names that
+      a tenant cannot take because an address needs them — `v0` among
+      them.
+    - The exact origin includes the port, and the foundation reads the
+      host only.
+    - The activity merges two lists that are each cut. Where the merged
+      list ends, and what it says there.
+    - What "what would change" shows for making an earlier release
+      public again: the comparison of two releases.
+    - Which criteria cannot be shown with the tools of a gate, and what
+      shows each instead: what the Enter key does and going back after
+      an answer need a browser (16); how isolated text looks needs eyes
+      (18); "at the same time" is one chosen interleaving natively (19).
 
 ## Evidence
 

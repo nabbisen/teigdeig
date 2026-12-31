@@ -11,7 +11,7 @@ automated readers, and never by somebody who has to build on it.
 
 | Unit | Title | State |
 |---|---|---|
-| [001-01](./01-reading-the-foundation.md) | Reading the foundation | Not started |
+| [001-01](./01-reading-the-foundation.md) | Reading the foundation | Approved, with follow-ups, on 2026-12-31. The corrections of what it found are proposed in [RFC 003](../../proposed/003-the-foundation-corrected.md) |
 
 The state of a unit is one of: *Not started*, *In work*, *In review*,
 *Approved*. The architect changes it, with the outcome of each review.

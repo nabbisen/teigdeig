@@ -10,7 +10,7 @@ columns *Standing* and *State*.
 | F-TEN-1 | A tenant is created with an identifier that never changes, a first owner, and its first site. | Established | Built |
 | F-TEN-2 | A tenant's identifier is the only key of authorization. Its name, its slug and its hostnames never are. | Established | Built |
 | F-TEN-3 | Everything that a tenant owns carries the tenant's identifier, and what belongs to the platform is told apart. | Established | Built |
-| F-TEN-4 | The tenant's boundary holds for every way of reaching data: single reads, lists, references between things, actions on many things, exports, previews, media. | Established | Built for what exists: reads, lists and references |
+| F-TEN-4 | The tenant's boundary holds for every way of reaching data: single reads, lists, references between things, actions on many things, exports, previews, media. | Established | Built for what exists: reads, lists and references. That a reference cannot cross tenants is held by the schema and by no test yet (RFC 003, proposed) |
 | F-TEN-5 | A tenant has a state — at least: being set up, active, suspended, closing, closed — and every change of state is permitted, recorded and has stated effects. | Established | Partly: active and suspended exist, and the rule of suspension. No operation changes the state |
 | F-TEN-6 | Suspension states its effect on signing in, on editing, on keys, on hostnames, on the public site, on running work and on export. Nothing is silently deleted or exposed. | Established; the effect on the public site is open ([D-09](open-decisions.md)) | Partly: members can read and cannot change. Planned: *Operations* |
 | F-TEN-7 | A tenant can be created by somebody who is not an operator. | Open ([D-07](open-decisions.md)) | Operators create tenants |
@@ -53,7 +53,7 @@ columns *Standing* and *State*.
 | ID | Requirement | Standing | State |
 |---|---|---|---|
 | F-CNT-1 | Content has a kind, described by a schema with fields, their types and their rules. | Established | Built, with two starter schemas |
-| F-CNT-2 | A schema has versions. A version that was used never changes, and content records which version it follows. | Established | Built |
+| F-CNT-2 | A schema has versions. A version that was used never changes, and content records which version it follows. | Established | Built. Nothing yet fails when a released version is changed (RFC 003, proposed) |
 | F-CNT-3 | The server validates all content: types, required fields, sizes, structure. What does not fit is refused, with every problem named. | Established | Built |
 | F-CNT-4 | An entry has an identifier that never changes, apart from its slug and its path. | Established | Built |
 | F-CNT-5 | Every saved state is a revision that never changes, and names its author, its time and its schema version. | Established | Built |

@@ -46,6 +46,14 @@ open_session(principal, tenant)
 - Every use case takes a session and begins by asking it for a permission:
   `session.require(Permission::ContentWrite)?`.
 
+> **Known gap, found by the first reading of the foundation.** The first
+> two rows of the table below hold against code that only *uses* the
+> ports. A crate that *implements* them can get a session that no check
+> on the real stores made, and can take a store out. No request can do
+> that; code that passed review could. [RFC 003](https://github.com/nabbisen/teigdeig/blob/main/rfcs/proposed/003-the-foundation-corrected.md) proposes the correction. Until
+> it is built, the search of the `policy` gate that is described below
+> the table is also weaker than it says.
+
 A function that did not authorize has no session, so it cannot open a
 tenant's data, and the compiler says so. Three things are kept shut by
 types, each with an example that must not compile and that the tests keep:
@@ -269,7 +277,7 @@ no report is written as a query across tenants
 |---|---|
 | A member of one tenant cannot read, change or publish anything of another | The isolation scenarios, with two tenants on every path |
 | A stranger cannot tell an existing tenant from a missing one | The interface answers are compared byte for byte, with every address and method |
-| A request of a stranger, or of a member without the permission, is refused before its body is read | The interface test hands over a body that fails when read |
+| A request of a stranger, or of a member without the permission, is refused before its body is read | The interface test records whether the body was read, and it was not |
 | One statement decides about a session | The isolation scenarios count the statements of a refusal and of a session |
 | No statement crosses tenants or databases | The catalogue tests, and the comparison of a tenant alone with the same tenant among others |
 | Every role can do exactly what the table says, and is shown exactly that | The matrix test over every operation |

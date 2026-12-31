@@ -22,14 +22,16 @@ The design is settled; work may start, or is under way.
 
 Open for review. Nobody builds these yet.
 
-Nothing at the moment.
+| ID | Title | Milestone |
+|----|-------|-----------|
+| 003 | [The foundation, corrected](./proposed/003-the-foundation-corrected.md) | *The foundation, corrected*. Proposed on 2026-12-31, after the development team's reading of the foundation. It changes how a security boundary is held, and waits for the owner |
 
 ### Implemented
 
 | ID | Title | Shipped in |
 |----|-------|------------|
 | 000 | [RFC lifecycle policy](./done/000-rfc-lifecycle-policy.md) | Adopted at the start of the project |
-| 001 | [Foundation and walking skeleton](./done/001-foundation-and-walking-skeleton.md) | 0.1.0. Its [handoff](./handoffs/001-foundation-and-walking-skeleton/README.md) has one unit that follows the release: a reading of the foundation by the development team |
+| 001 | [Foundation and walking skeleton](./done/001-foundation-and-walking-skeleton.md) | 0.1.0. Its [handoff](./handoffs/001-foundation-and-walking-skeleton/README.md) has one unit that follows the release: a reading of the foundation by the development team, done on 2026-12-31 |
 
 ### Archive
 

@@ -362,6 +362,20 @@ a switch that makes any single call fail.
 - **A damaged object blocks the publications that need it.** Objects are
   never overwritten, so a document that was damaged in the store cannot be
   rewritten by publishing again. There is no tool to repair one yet.
+- **A damaged or lost pointer stops its site, and nothing repairs it.**
+  No request of the product damages a pointer. If the store does, the
+  site serves nothing, the next publication stays in activation and
+  cannot be given up — the pointer may already have named its release —
+  and no operation writes a pointer anew. The refusal to give it up says
+  "repeat its request to finish it", which is not true then. The
+  overview of the whole tenant fails as well, because it reads the
+  pointer of each site. Repairing it is a tool of the
+  operator, like repairing a damaged object, and is planned with
+  *Operations*.
+- **Two statements of a publication read more as more is stored**: one
+  looks through the publications of the site, one through the entries
+  of the tenant. That is against rule 6 at the head of this page, and
+  [RFC 003](https://github.com/nabbisen/teigdeig/blob/main/rfcs/proposed/003-the-foundation-corrected.md) proposes the correction.
 - **Nothing is collected.** Objects of failed publications and of old
   releases stay. Collection will follow the manifests that are retained.
 - **No preview.** Looking at a release before it is activated needs an

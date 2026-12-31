@@ -183,8 +183,14 @@ has a defect:
    catalogue; no other code can make one.
 5. **Every key of tenant data includes the tenant**, primary and foreign,
    so a row of one tenant cannot reference a row of another.
-6. **Every key in the bucket contains the tenant**, and every object names
-   its tenant inside; a reader compares the two.
+6. **What belongs to a tenant in the bucket has the tenant in its key**,
+   and what the platform alone reads — a pointer, a manifest — names its
+   tenant inside as well; a reader compares the two. Two kinds of object
+   differ, each for a reason. The binding of a hostname has the hostname
+   as its key, because the hostname is all that a public request brings;
+   it names its tenant inside. A public document names no tenant inside,
+   because the public reads it; it is reached only through a manifest
+   that does.
 7. **The public Worker cannot reach canonical data at all.**
 
 ## What is not there yet
@@ -203,7 +209,7 @@ matter are repeated in the decision records that rest on them.
 
 | Fact | Consequence |
 |---|---|
-| A Worker has 128 MB of memory and no threads | Documents are streamed, never held; small objects are capped at 1 MiB |
+| A Worker has 128 MB of memory and no threads | Delivery streams a document and never holds one. A publication holds the documents of its release while it builds, which is one reason why a release is limited to 8 MiB. Small objects are capped at 1 MiB |
 | A request may make a limited number of calls to the stores, and has limited time | The work of a publication is bounded before it starts: 201 documents, 8 MiB |
 | A D1 batch is one transaction; no transaction stays open across calls | Every change to a database is one statement or one batch |
 | A number of more than 53 bits does not pass between a Worker and D1 unchanged | Identifiers are text; the adapters refuse a larger integer, in and out |

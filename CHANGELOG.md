@@ -48,6 +48,14 @@ and rules. The version of the trunk is `0.2.0-dev`: not a release.
   platform (D-06); that real tenants may come before a first major
   version, as a pilot (D-17). What each left open has a number of its
   own (D-19 to D-21), and D-22 asks who reviews independently.
+- The development team read the foundation, ran it and tried to break
+  it. No request reached another tenant's data or anything unpublished.
+  Claims that are held by less than the documents said are listed in
+  RFC 003, *The foundation, corrected*, which is proposed. Until it is
+  built, the design pages say where they said too much: about the proofs
+  of access, about the examples that must not compile and the self-test
+  of the `policy` gate, about what the bucket's keys contain, and about
+  a damaged or lost pointer, which nothing repairs yet.
 - The rule about typed text (Q-UND-6) says what RFC 002 says: text is
   kept wherever it can be, and where it cannot be, the person is told.
   It had still named one case where the RFC lists several.

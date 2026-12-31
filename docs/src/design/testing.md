@@ -139,7 +139,10 @@ compile**. A statement cannot be made from text, a port cannot be reached
 without the key that only a use case has, and a session for a tenant
 cannot be made outside the function that reads the membership. Each is an
 example in the documentation of `teigdeig-app` that the compiler has to
-refuse, with the error that is expected.
+refuse. **Which error refuses it is not checked**: the stable compiler
+does not compare error codes for such an example, so an example that
+fails for another reason passes too ([RFC 003](https://github.com/nabbisen/teigdeig/blob/main/rfcs/proposed/003-the-foundation-corrected.md) proposes the
+correction).
 
 ## End to end
 
@@ -200,8 +203,10 @@ A test that cannot fail proves nothing. Three of the test suites are
 therefore tested themselves, permanently, each time the gates run:
 
 - **The policy checks.** For every check there is a small tree that keeps
-  its rule, and for every part of the rule a defect that is planted into
-  it. Each defect must be reported, and nothing else with it
+  its rule, and defects that are planted into it. **Not yet for every
+  part of every rule**: most alternatives of the two patterns that
+  forbid can be left out without a case noticing
+  ([RFC 003](https://github.com/nabbisen/teigdeig/blob/main/rfcs/proposed/003-the-foundation-corrected.md) proposes the correction). Each defect must be reported, and nothing else with it
   (`tools/checks/selftest.py`).
 - **The comparison of two tenants.** The test that every statement on
   tenant data sees one tenant runs a second time against statements that
