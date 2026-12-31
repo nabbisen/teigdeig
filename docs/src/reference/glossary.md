@@ -18,7 +18,7 @@ table for it, the name is the same.
 **Baseline**
 : What teigdeig needs in order to work, on an account of the provider
   that has no method of payment. What cannot be had so is a capability
-  that an operator turns on. Proposed in
+  that an operator turns on. Decided in
   [0018](../adr/0018-the-baseline-needs-no-payment.md).
 
 **Bucket of published releases**

@@ -48,6 +48,9 @@ and rules. The version of the trunk is `0.2.0-dev`: not a release.
   platform (D-06); that real tenants may come before a first major
   version, as a pilot (D-17). What each left open has a number of its
   own (D-19 to D-21), and D-22 asks who reviews independently.
+- The rule about typed text (Q-UND-6) says what RFC 002 says: text is
+  kept wherever it can be, and where it cannot be, the person is told.
+  It had still named one case where the RFC lists several.
 
 ## 0.1.0 — 2026-12-31
 

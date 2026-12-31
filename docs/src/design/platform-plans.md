@@ -8,7 +8,7 @@ This page answers it part by part, from the provider's documentation as
 it was read on 2026-12-31, with the words of the documentation where the
 answer turns on them. It replaces a conclusion that the architect had
 drawn too early: that the studio needs the provider's paid plan. What
-follows for the design is proposed in [decision record
+follows for the design is decided in [decision record
 0018](../adr/0018-the-baseline-needs-no-payment.md).
 
 Nothing here has been tried on an account. Prices and limits change;

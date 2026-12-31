@@ -384,8 +384,9 @@ sign-in has to be remembered, copied by hand or worked out (WCAG 3.3.8).
 A save that is based on an old revision does not overwrite: the page
 shows that somebody else saved, and both texts.
 
-**What happens to typed text.** The studio keeps it wherever it can, and
-says so where it cannot. Both lists are complete as far as is known.
+**What happens to typed text** (rule Q-UND-6). The studio keeps it
+wherever it can, and says so where it cannot. Both lists are complete as
+far as is known.
 
 | What happens | What the person gets |
 |---|---|
