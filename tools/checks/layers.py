@@ -70,7 +70,7 @@ FOR_TESTS = {
 
 def problems(root: Path = ROOT) -> list[str]:
     metadata = subprocess.run(
-        ["cargo", "metadata", "--format-version", "1", "--no-deps", "--locked"],
+        ["cargo", "metadata", "--format-version", "1", "--no-deps"],
         cwd=root,
         capture_output=True,
         text=True,

@@ -22,7 +22,8 @@ What the check holds:
 * A version with a suffix is on its way to the release that follows the
   newest one: the next second number, or the next third. A version
   without a suffix is the newest release; then nothing stands under
-  `Unreleased`, and every migration is in the list of released ones.
+  `Unreleased`, and every migration, and every file of `schemas/`, is in the
+  list of released ones.
 * **A migration that was released is never edited** (requirement Q-ENG-7).
   Each is listed with the release that froze it and its digest then.
 * **A version of a schema that was released never changes.** The file that
@@ -41,12 +42,12 @@ from __future__ import annotations
 
 import datetime
 import hashlib
-import os
 import re
 import tomllib
 from pathlib import Path
 
-from .common import ROOT
+from .common import ROOT, files_named, rust_sources
+from .placement import is_test_file
 
 # The owner's. See the docstring.
 OWNER_DECIDED_MAJOR = 0
@@ -88,25 +89,12 @@ SCHEMAS_IN_CODE = "crates/core/src/content.rs"
 SCHEMA_IN_CODE = re.compile(r'\bid: "([a-z0-9-]+)",\s+version: (\d+),')
 
 NOTHING_UNRELEASED = "Nothing yet."
-# Folders that hold nothing of ours, or nothing that is committed: these,
-# and every folder whose name begins with a point.
-SKIPPED = {"node_modules", "target"}
 
 VERSION = re.compile(r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-dev)?$")
 HEADING = re.compile(r"^(#{1,6})[ \t]+(.+?)[ \t]*$", re.MULTILINE)
 UNDERLINED = re.compile(r"^(.+)\n(?:=+|-+)[ \t]*$", re.MULTILINE)
 LIKE_A_VERSION = re.compile(r"^\[?[vV]?\d+\.\d+")
 RELEASED = re.compile(r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*) — (\d{4}-\d{2}-\d{2})$")
-
-
-def files_named(root: Path, wanted: str) -> list[Path]:
-    """Every file of that name or ending in the tree, without the folders
-    that hold nothing of ours."""
-    found = []
-    for folder, folders, names in os.walk(root):
-        folders[:] = sorted(name for name in folders if name not in SKIPPED and not name.startswith("."))
-        found += [Path(folder) / name for name in sorted(names) if name.endswith(wanted)]
-    return found
 
 
 def shown(version: tuple[int, int, int]) -> str:
@@ -203,7 +191,7 @@ def problems(
                 day = datetime.date.fromisoformat(at.group(4))
             except ValueError:
                 day = None
-        if not at or day is None:
+        if day is None:
             found.append(
                 f"CHANGELOG.md: the section “{title}” is not a release; a release is written "
                 "“MAJOR.MINOR.PATCH — YYYY-MM-DD”, with a day that exists and without a letter in front"
@@ -256,13 +244,19 @@ def problems(
                         f"{name}: the version {version} has no suffix, so this is a release, "
                         "and the migration is not in the list of released ones (tools/checks/release.py)"
                     )
+            for path in files_named(root / "schemas", ""):
+                name = path.relative_to(root).as_posix()
+                if name not in schemas:
+                    found.append(
+                        f"{name}: the version {version} has no suffix, so this is a release, "
+                        "and the file is not in the list of released schemas (tools/checks/release.py)"
+                    )
 
     # ---------------------------------------- the versions of the interfaces
     sources = [
         (path.relative_to(root).as_posix(), path.read_text(encoding="utf-8"))
-        for top in ("crates", "workers")
-        for path in files_named(root / top, ".rs")
-        if path.name != "tests.rs" and "tests" not in path.relative_to(root).parts
+        for path in rust_sources(root)
+        if not is_test_file(root, path.relative_to(root).as_posix())
     ]
     for interface, (pattern, number) in promised.items():
         named = 0

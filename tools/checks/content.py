@@ -17,26 +17,58 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from .common import ROOT, relative, tracked_files
+from .common import PRIVATE_FOLDER, ROOT, Alternative, either, relative, tracked_files
 
-# The private working folder. It is spelled in two parts so that this file
-# does not name it.
-PRIVATE_FOLDER = ".git-" + "exclude"
-
-FORBIDDEN_NAMES = re.compile(
-    r"(^|/)(\.env(\..*)?|\.dev\.vars(\..*)?|credentials\.json|id_(rsa|ed25519|ecdsa)|.*\.(pem|key|p12|pfx))$"
+# The names of files that usually hold a secret.
+FORBIDDEN_NAMES = (
+    Alternative(r"\.env", ".env"),
+    Alternative(r"\.env\..*", "workers/studio/.env.local"),
+    Alternative(r"\.dev\.vars", "workers/studio/.dev.vars"),
+    Alternative(r"\.dev\.vars\..*", ".dev.vars.local"),
+    Alternative(r"credentials\.json", "keys/credentials.json"),
+    Alternative("id_rsa", "keys/id_rsa"),
+    Alternative("id_ed25519", "keys/id_ed25519"),
+    Alternative("id_ecdsa", "keys/id_ecdsa"),
+    Alternative(r".*\.pem", "keys/site.pem"),
+    Alternative(r".*\.key", "keys/site.key"),
+    Alternative(r".*\.p12", "keys/site.p12"),
+    Alternative(r".*\.pfx", "keys/site.pfx"),
 )
 
-PATTERNS: list[tuple[str, re.Pattern[str]]] = [
-    ("a home directory", re.compile(r"(/home/[a-z_][a-z0-9_-]*/|/Users/[A-Za-z][A-Za-z0-9._-]*/|[A-Za-z]:\\Users\\)")),
-    ("the private working folder", re.compile(re.escape(PRIVATE_FOLDER))),
-    ("a hardware address", re.compile(r"\b[0-9A-Fa-f]{2}(:[0-9A-Fa-f]{2}){5}\b")),
-    ("a private key", re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----")),
+# What a line may not hold, and how it is written. The samples are spelled in
+# parts, so that this file holds none of them.
+PATTERNS = (
+    (
+        "a home directory",
+        (
+            Alternative(r"/home/[a-z_][a-z0-9_-]*/", "in /ho" + "me/somebody/work"),
+            Alternative(r"/Users/[A-Za-z][A-Za-z0-9._-]*/", "in /Us" + "ers/Somebody/work"),
+            Alternative(r"[A-Za-z]:\\Users\\", "in C:\\Us" + "ers\\somebody"),
+        ),
+    ),
+    ("the private working folder", (Alternative(re.escape(PRIVATE_FOLDER), "in " + PRIVATE_FOLDER + "/tasks"),)),
+    (
+        "a hardware address",
+        (Alternative(r"\b[0-9A-Fa-f]{2}(:[0-9A-Fa-f]{2}){5}\b", "the card 00:1b:" + "44:11:3a:b7"),),
+    ),
+    ("a private key", (Alternative(r"-----BEGIN [A-Z ]*PRIVATE KEY-----", "-----BEGIN OPENSSH " + "PRIVATE KEY-----"),)),
     (
         "something shaped like a token",
-        re.compile(r"\b(gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{40,}|AKIA[0-9A-Z]{16}|xox[abpr]-[A-Za-z0-9-]{10,})\b"),
+        (
+            Alternative(r"\bghp_[A-Za-z0-9]{36,}\b", "gh" + "p_" + "a1B2" * 9),
+            Alternative(r"\bgho_[A-Za-z0-9]{36,}\b", "gh" + "o_" + "a1B2" * 9),
+            Alternative(r"\bghu_[A-Za-z0-9]{36,}\b", "gh" + "u_" + "a1B2" * 9),
+            Alternative(r"\bghs_[A-Za-z0-9]{36,}\b", "gh" + "s_" + "a1B2" * 9),
+            Alternative(r"\bghr_[A-Za-z0-9]{36,}\b", "gh" + "r_" + "a1B2" * 9),
+            Alternative(r"\bgithub_pat_[A-Za-z0-9_]{40,}\b", "github" + "_pat_" + "a1B2" * 10),
+            Alternative(r"\bAKIA[0-9A-Z]{16}\b", "AK" + "IA" + "A1B2" * 4),
+            Alternative(r"\bxoxa-[A-Za-z0-9-]{10,}\b", "xo" + "xa-" + "a1B2" * 3),
+            Alternative(r"\bxoxb-[A-Za-z0-9-]{10,}\b", "xo" + "xb-" + "a1B2" * 3),
+            Alternative(r"\bxoxp-[A-Za-z0-9-]{10,}\b", "xo" + "xp-" + "a1B2" * 3),
+            Alternative(r"\bxoxr-[A-Za-z0-9-]{10,}\b", "xo" + "xr-" + "a1B2" * 3),
+        ),
     ),
-]
+)
 
 EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@([A-Za-z0-9-]+\.)+[A-Za-z]{2,}")
 # Addresses that are nobody's: the names reserved for examples.
@@ -57,12 +89,19 @@ def problems(root: Path = ROOT) -> list[str]:
     return scan(tracked_files(root), root)
 
 
-def scan(paths: list[Path], root: Path) -> list[str]:
+def scan(
+    paths: list[Path],
+    root: Path,
+    names: tuple[Alternative, ...] = FORBIDDEN_NAMES,
+    patterns: tuple[tuple[str, tuple[Alternative, ...]], ...] = PATTERNS,
+) -> list[str]:
     """What is wrong with these files of the tree at `root`."""
     found: list[str] = []
+    forbidden = re.compile(f"(^|/){either(names)}$")
+    lines = [(what, re.compile(either(forms))) for what, forms in patterns]
     for path in paths:
         name = relative(path, root)
-        if FORBIDDEN_NAMES.search(name):
+        if forbidden.search(name):
             found.append(f"{name}: a file of this name usually holds a secret")
         try:
             text = path.read_text(encoding="utf-8")
@@ -70,7 +109,7 @@ def scan(paths: list[Path], root: Path) -> list[str]:
             found.append(f"{name}: not a text file in UTF-8")
             continue
         for number, line in enumerate(text.split("\n"), start=1):
-            for what, pattern in PATTERNS:
+            for what, pattern in lines:
                 if pattern.search(line):
                     found.append(f"{name}:{number}: {what}")
             for match in EMAIL.finditer(line):

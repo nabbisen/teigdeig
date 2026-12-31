@@ -16,10 +16,18 @@ declares no variable, so a deployment of its file answers nothing. It has
 the compatibility date of the Workers, because what it shows is true of
 them only under the same one.
 
-The source of the public Worker is checked as well: the only thing that it
-asks its environment for is that bucket. This part reads text, not types,
-so it is a net and not a proof; the proof is the configuration above, and
-the `wasm` gate, which looks into the built module.
+A Worker has one configuration file. A second one, under any name that
+begins with `wrangler.`, might be read by a deployment tool in place of the
+file that is checked here.
+
+The sources of the Workers, outside the adapters, are checked as well.
+Where a source names a binding, after a point or after `::`, is listed, as
+often as it is listed: the public Worker names its bucket once. The names
+under which the platform opens a database or a statement never stand so.
+One more use is a change that somebody makes to this check. This part reads
+words, not types, so it is a net and not a proof; the proof is the
+configuration above, and the `wasm` gate, which looks into the built module.
+(The method that runs SQL as text is held by the check `proofs`.)
 """
 
 from __future__ import annotations
@@ -27,7 +35,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from .common import ROOT, read_jsonc, relative
+from .common import ROOT, Alternative, either, read_jsonc, relative, rust_sources, walk
+from .rust import Code
 
 PRODUCT = ("delivery", "studio")
 PROBE = "probe"
@@ -42,14 +51,61 @@ PROBE_BUCKET_BINDING = "PROBE_BUCKET"
 PROBE_DATABASE_BINDING = "PROBE_DATABASE"
 PLACEHOLDER_DATABASE = "00000000-0000-0000-0000-000000000000"
 
-# Anything that is asked of a value named `env`, also across lines.
-ASKED = re.compile(r"\benv\s*\.\s*([a-z_0-9]+)\s*(?:::\s*<[^>]*>\s*)?\(")
-# The ways in which the runtime hands out anything but a bucket, whatever
-# the value is called that is asked.
-OTHER_BINDINGS = re.compile(
-    r"\.\s*(get_binding|ai|analytics_engine|secret|var|object_var|kv|durable_object|dynamic_dispatcher"
-    r"|service|queue|d1|assets|hyperdrive|secret_store|rate_limiter|send_email)\s*(?:::\s*<[^>]*>\s*)?\("
+CONFIGURATIONS = {f"workers/{worker}/wrangler.jsonc" for worker in ALLOWED_KEYS}
+
+# What comes before a name that is used as a method, or at the end of a path.
+BEFORE = (
+    Alternative(r"\.", 'fn open(env: &Env) { env.d1("REGISTRY"); }'),
+    Alternative("::", 'fn open(env: &Env) { Env::d1(env, "REGISTRY"); }'),
 )
+# The names under which the platform opens a database, a session of one or a
+# statement, or runs a text. No Worker writes one so: the adapters do.
+NEVER = (
+    Alternative("d1", 'fn open(env: &Env) { env.d1("REGISTRY"); }'),
+    Alternative("get_binding", 'fn open(env: &Env) { env.get_binding::<D1Database>("REGISTRY"); }'),
+    Alternative("prepare", 'fn run(database: &D1Database) { database.prepare("SELECT 1"); }'),
+    Alternative("exec", 'fn run(database: &D1Database) { database.exec("SELECT 1"); }'),
+    Alternative("with_session", "fn pin(database: &D1Database) { database.with_session(None); }"),
+    Alternative(
+        "with_session_constraint",
+        "fn pin(database: &D1Database) { database.with_session_constraint(constraint); }",
+    ),
+)
+# The names under which a binding is taken from the environment: the methods
+# of the runtime, and `bound` of the adapters.
+NAMED = tuple(
+    Alternative(name, f'fn ask(env: &Env) {{ env.{name}("X"); }}')
+    for name in (
+        "bound",
+        "bucket",
+        "ai",
+        "analytics_engine",
+        "assets",
+        "durable_object",
+        "dynamic_dispatcher",
+        "hyperdrive",
+        "kv",
+        "object_var",
+        "queue",
+        "rate_limiter",
+        "secret",
+        "secret_store",
+        "send_email",
+        "service",
+        "var",
+    )
+)
+# How often each file of a Worker names one of those, as the Workers are.
+NAMINGS = {
+    "workers/delivery/src/lib.rs": {"bucket": 1},
+    "workers/probe/src/lib.rs": {"bound": 2, "bucket": 1, "var": 1},
+    "workers/studio/src/lib.rs": {"var": 1},
+    "workers/studio/src/platform.rs": {"bound": 3},
+}
+# Anything else that the public Worker asks of a value named `env`: a method
+# that a later version of the runtime adds is in no list above.
+ASKED = (Alternative(r" env \. (\w+) (?:\(|:: <)", 'fn ask(env: &Env) { env.something_new("X"); }'),)
+KNOWN = frozenset(one.pattern for one in (*NEVER, *NAMED))
 
 
 def stores(config: dict) -> set[str]:
@@ -59,8 +115,72 @@ def stores(config: dict) -> set[str]:
     return buckets | databases
 
 
-def problems(root: Path = ROOT) -> list[str]:
+def sources(
+    root: Path,
+    before: tuple[Alternative, ...],
+    never: tuple[Alternative, ...],
+    named: tuple[Alternative, ...],
+    namings: dict[str, dict[str, int]],
+    asked: tuple[Alternative, ...],
+) -> list[str]:
+    """What is wrong with the sources of the Workers."""
     found: list[str] = []
+    counted: dict[str, dict[str, list[int]]] = {}
+    # A name that is followed by `::` stands in the middle of a path, unless
+    # what follows are the types that a method is called with.
+    stands = rf" {either(before)} ({either((*never, *named))}) (?!:: [^<])"
+    for path in rust_sources(root):
+        name = relative(path, root)
+        parts = name.split("/")
+        if parts[0] != "workers" or parts[1] == "adapters":
+            continue
+        code = Code(path.read_text(encoding="utf-8"))
+        for match in re.finditer(stands, code.text):
+            word, number = match[1], code.line(match.start() + 1)
+            if re.fullmatch(either(never), word):
+                found.append(
+                    f"{name}:{number}: `{word}` stands after a point or `::` here; the adapters open "
+                    "databases and statements, and no Worker does"
+                )
+            else:
+                counted.setdefault(name, {}).setdefault(word, []).append(number)
+        if parts[1] == "delivery":
+            for match in re.finditer(either(asked), code.text):
+                if match[1] not in KNOWN:
+                    found.append(
+                        f"{name}:{code.line(match.start() + 1)}: the public Worker asks for `{match[1]}`; "
+                        "it may ask its environment for its bucket only"
+                    )
+
+    for name in sorted(set(counted) | set(namings)):
+        listed = namings.get(name, {})
+        for word in sorted(set(counted.get(name, {})) | set(listed)):
+            lines = counted.get(name, {}).get(word, [])
+            if len(lines) != listed.get(word, 0):
+                found.append(
+                    f"{name}: the number of times `{word}` stands after a point or `::` is {len(lines)} "
+                    f"(lines {lines}), and the number listed is {listed.get(word, 0)}; one more or one fewer is "
+                    "a change to tools/checks/bindings.py"
+                )
+    return found
+
+
+def problems(
+    root: Path = ROOT,
+    before: tuple[Alternative, ...] = BEFORE,
+    never: tuple[Alternative, ...] = NEVER,
+    named: tuple[Alternative, ...] = NAMED,
+    namings: dict[str, dict[str, int]] = NAMINGS,
+    asked: tuple[Alternative, ...] = ASKED,
+) -> list[str]:
+    found: list[str] = []
+    for path in walk(root)[0]:
+        name = relative(path, root)
+        if path.name.lower().startswith("wrangler.") and name not in CONFIGURATIONS:
+            found.append(
+                f"{name}: a Worker has one configuration file, workers/NAME/wrangler.jsonc, "
+                "and this is another"
+            )
     configs = {}
     for worker, allowed in ALLOWED_KEYS.items():
         path = root / "workers" / worker / "wrangler.jsonc"
@@ -125,20 +245,5 @@ def problems(root: Path = ROOT) -> list[str]:
         if len(names) != 1:
             found.append("workers/*/wrangler.jsonc: the Workers name different buckets")
 
-    for path in sorted((root / "workers" / "delivery" / "src").rglob("*.rs")):
-        text = path.read_text(encoding="utf-8")
-        # By the place of the name that is asked for, so that a call which
-        # both patterns find is reported once.
-        asked: dict[int, str] = {}
-        for match in ASKED.finditer(text):
-            if match.group(1) != "bucket":
-                asked[match.start(1)] = match.group(1)
-        for match in OTHER_BINDINGS.finditer(text):
-            asked[match.start(1)] = match.group(1)
-        for start, method in sorted(asked.items()):
-            line = text.count("\n", 0, start) + 1
-            found.append(
-                f"{relative(path, root)}:{line}: the public Worker asks for `{method}`; "
-                "it may ask its environment for its bucket only"
-            )
+    found += sources(root, before, never, named, namings, asked)
     return found

@@ -1,5 +1,5 @@
-"""Where proofs of access are made, and where SQL is run as text (decision
-records 0010 and 0013).
+"""Where proofs of access are made, where SQL is run as text, and what may
+implement the stores and the ports (decision records 0010 and 0013).
 
 Three functions are public, because the crate that uses each is not the
 crate that has it, and each is meant for one place. No compiler says so;
@@ -16,22 +16,32 @@ this check does.
 
 Tests make proofs as they need them: that is how a test says who asks. So
 does the test kit, which is no part of the product. Neither runs SQL as
-text through the adapter.
+text through the adapter. A file is one of tests only if it is reached
+through a module of tests (`placement`).
 
 The check reads names, not types. A name that is spelled in code outside
 its places is reported wherever it stands, also in an import, so that it
 cannot come in under another name. That makes it a net and not a proof:
 the proof is the review of the few places that are allowed.
+
+A proof is worth what the stores are that answered it. So what implements
+`Ports`, the SQL port or the bucket port owns the stores, and each place
+where one is implemented is listed here; none of the three comes in under
+another name. And a proof is a type, which only safe code cannot forge: the
+workspace forbids `unsafe`, and every crate takes the lints of the
+workspace.
 """
 
 from __future__ import annotations
 
 import re
+import tomllib
 from pathlib import Path
 from typing import NamedTuple
 
-from .common import ROOT, relative, rust_sources
+from .common import ROOT, files_named, relative, rust_sources
 from .placement import is_test_file
+from .rust import Code
 
 
 class Rule(NamedTuple):
@@ -43,6 +53,8 @@ class Rule(NamedTuple):
     why: str
 
 
+# A crate that the check of the layers lists as made for tests. The other two
+# name no proof, and are not exempt.
 TEST_KIT = "crates/testkit/"
 RULES = (
     Rule(
@@ -66,25 +78,88 @@ RULES = (
 )
 
 
-def allowed(rule: Rule, name: str) -> bool:
-    if rule.tests and (is_test_file(name) or name.startswith(TEST_KIT)):
+class Place(NamedTuple):
+    port: str
+    file: str
+
+
+PORTS = ("Ports", "SqlExecutor", "Bucket")
+# Where each may be implemented: the adapters, the studio's `Platform`, and
+# the stand-ins of the test kit. A later place is one more line here and one
+# more case in the self-test.
+PORT_PLACES = (
+    Place("Ports", "workers/studio/src/platform.rs"),
+    Place("Ports", "crates/testkit/src/world.rs"),
+    Place("SqlExecutor", "workers/adapters/src/database.rs"),
+    Place("SqlExecutor", "crates/testkit/src/sqlite.rs"),
+    Place("Bucket", "workers/adapters/src/bucket.rs"),
+    Place("Bucket", "crates/testkit/src/bucket.rs"),
+    Place("Bucket", "crates/testkit/src/contracts/tests.rs"),
+)
+BRACKETS = {"<": 1, "(": 1, "[": 1, ">": -1, ")": -1, "]": -1}
+
+
+def implementations(code: Code) -> list[tuple[str, int]]:
+    """Every `impl Trait for Type` of a source: the name of the trait, which
+    is the last one of its path, and the line."""
+    blocks = []
+    for at, word in enumerate(code.words):
+        if word != "impl":
+            continue
+        depth, name = 0, ""
+        for later in code.words[at + 1 :]:
+            depth += BRACKETS.get(later, 0)
+            if depth == 0:
+                if later == "{":
+                    break
+                if later == "for":
+                    blocks.append((name, code.lines[at]))
+                    break
+                if later.isidentifier():
+                    name = later
+    return blocks
+
+
+def allowed(root: Path, rule: Rule, name: str) -> bool:
+    if rule.tests and (is_test_file(root, name) or name.startswith(TEST_KIT)):
         return True
     return any(name == place or (place.endswith("/") and name.startswith(place)) for place in rule.places)
 
 
-def problems(root: Path = ROOT) -> list[str]:
+def problems(root: Path = ROOT, places: tuple[Place, ...] = PORT_PLACES) -> list[str]:
     found: list[str] = []
     spelled = {rule.name: re.compile(rf"(?<![A-Za-z0-9_]){rule.name}(?![A-Za-z0-9_])") for rule in RULES}
     for path in rust_sources(root):
         name = relative(path, root)
-        rules = [rule for rule in RULES if not allowed(rule, name)]
-        if not rules:
-            continue
-        for number, line in enumerate(path.read_text(encoding="utf-8").split("\n"), start=1):
+        source = path.read_text(encoding="utf-8")
+        code = Code(source)
+        for port, number in implementations(code):
+            if port in PORTS and Place(port, name) not in places:
+                found.append(
+                    f"{name}:{number}: `{port}` is implemented here; what implements it owns the stores, "
+                    "and the places that may are listed in tools/checks/proofs.py"
+                )
+        for number in code.found(f" (?:{'|'.join(PORTS)}) as "):
+            found.append(
+                f"{name}:{number}: a port comes in under another name here, under which what implements it "
+                "would not be seen"
+            )
+        rules = [rule for rule in RULES if not allowed(root, rule, name)]
+        for number, line in enumerate(source.split("\n"), start=1):
             # A comment may say the name: it calls nothing.
             if line.lstrip().startswith("//"):
                 continue
             for rule in rules:
                 if spelled[rule.name].search(line):
                     found.append(f"{name}:{number}: `{rule.name}` is named here; {rule.why}")
+
+    for path in files_named(root, "Cargo.toml"):
+        name = relative(path, root)
+        manifest = tomllib.loads(path.read_text(encoding="utf-8"))
+        if path == root / "Cargo.toml":
+            forbidden = manifest.get("workspace", {}).get("lints", {}).get("rust", {}).get("unsafe_code")
+            if forbidden != "forbid":
+                found.append(f'{name}: the workspace forbids `unsafe` (`unsafe_code = "forbid"` in its lints)')
+        if "package" in manifest and manifest.get("lints") != {"workspace": True}:
+            found.append(f"{name}: a crate takes the lints of the workspace (`[lints] workspace = true`)")
     return found

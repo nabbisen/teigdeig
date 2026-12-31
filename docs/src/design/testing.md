@@ -183,12 +183,12 @@ artefacts. The `policy` gate has one module for each rule
 | Check | The rule |
 |---|---|
 | `layers` | Every crate depends on exactly the crates of its list; the public Worker reaches neither the studio's code nor an adapter that can write; nothing of the product depends on what exists for tests |
-| `proofs` | The proof of access to a tenant is made in one place, the proof of the operator in one place, and SQL is run as text only below the catalogue, by the adapter and the probe |
-| `bindings` | The public Worker has one binding and its sources ask for no other; no configuration declares a variable or a real database; the probe has stores of its own |
-| `placement` | Tests live beside the code that they test, in `tests.rs`; nothing else is compiled only for tests; there is no `mod.rs` |
+| `proofs` | The proof of access to a tenant is made in one place, the proof of the operator in one place, and SQL is run as text only below the catalogue, by the adapter and the probe; a store or the ports are implemented only in the files that are listed; the workspace forbids `unsafe`, and every crate takes its lints |
+| `bindings` | The public Worker has one binding; a Worker names a binding only where and as often as is listed, and opens no database or statement itself; each Worker has one configuration file, which declares no variable and no real database; the probe has stores of its own |
+| `placement` | Tests live beside the code that they test, in `tests.rs`, and are compiled for tests only; there is no `mod.rs`; code comes into a build only as a module that lies where its name says: no `path`, no `include!`, no build script |
 | `versions` | The tools and the local runtime are pinned to one exact version each |
 | `workflows` | Actions are named by commit; the token of a run may only read |
-| `release` | The version, the changelog and the versions of the interfaces agree with what the owner decided; a migration or a version of a schema that was released has not changed |
+| `release` | The version, the changelog and the versions of the interfaces agree with what the owner decided; a migration or a version of a schema that was released has not changed, and a release lists each |
 | `book`, `rfcs` | Every page is in the table of contents; decision records and RFCs are numbered, indexed, and in the state that their place says |
 | `content` | Nothing is committed that names a machine, a person's address or a secret, or that is not text |
 
@@ -196,6 +196,10 @@ The `wasm` gate looks into the built modules: each stays within its size
 and names no folder of the machine that built it, and the public Worker
 contains none of the text that only the studio has — SQL, the header of
 the sign-in, the names of its variables.
+
+The checks that read Rust read every `.rs` file of the tree, wherever it
+lies. They read words, not grammar, and expand no macro: what a macro
+puts together out of pieces can pass them.
 
 Where a rule can be a type instead, it is one, and the check is only the
 net behind it: a statement is a value that only the catalogue makes; the
@@ -207,11 +211,12 @@ A test that cannot fail proves nothing. Three of the test suites are
 therefore tested themselves, permanently, each time the gates run:
 
 - **The policy checks.** For every check there is a small tree that keeps
-  its rule, and defects that are planted into it. **Not yet for every
-  part of every rule**: most alternatives of the two patterns that
-  forbid can be left out without a case noticing
-  ([RFC 003](https://github.com/nabbisen/teigdeig/blob/main/rfcs/accepted/003-the-foundation-corrected.md) corrects it; not built yet). Each defect must be reported, and nothing else with it
-  (`tools/checks/selftest.py`).
+  its rule, and defects that are planted into it. Each defect must be
+  reported, and nothing else with it. Each alternative of a pattern that
+  forbids is written with a sample, which is reported, and is no longer
+  reported when the alternative is left out. And the self-test follows
+  its own run: it fails when no case reached a line that reports a
+  problem (`tools/checks/selftest.py`).
 - **The comparison of two tenants.** The test that every statement on
   tenant data sees one tenant runs a second time against statements that
   were broken on purpose — a comparison turned around, a tenant left out of
