@@ -50,7 +50,13 @@ SQL port.
 3. For each statement, the case in which it reads most, written beside
    it, and a check of what the statement returned or changed.
 4. A statement of the catalogue that the test does not run fails it.
-5. The migrations and the statements, one statement at a time; each
+5. **A follow-up of unit 003-01, before the migrations are touched:**
+   the written list of foreign keys drives the tries. Today a key can
+   be added to the list without an insert that tries it, and the test
+   passes. Each key of the list carries its try, and a key without one
+   fails the test. (The new migrations add indexes and no key; this
+   step makes sure that the next one that does is noticed.)
+6. The migrations and the statements, one statement at a time; each
    turns its line of the test from failing to passing.
 
 ## Acceptance checks

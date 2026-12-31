@@ -62,6 +62,15 @@ the trunk.
 8. **Rule 7.** Run the three scripts of the reading again. Each part
    that they find unnoticed gets its sample or is removed.
 
+9. **A follow-up of unit 003-01: a release lists every version of a
+   schema.** The `release` check refuses a release whose changelog
+   leaves a migration unlisted, and does the same for no schema: a
+   version that is new gets its file from the test, and nothing makes
+   its digest be listed when it is released. At a version without a
+   suffix, every file of `schemas/` is in the list of released ones, as
+   every migration is. With cases of the self-test: a file that is not
+   listed at a release fails; the same file between releases does not.
+
 ## Acceptance checks
 
 1. Each of patches b to f of finding 3 fails the gate, by a case of the
@@ -73,7 +82,9 @@ the trunk.
 3. Leaving out any alternative of a forbidding pattern, or the case of
    any reporting line, fails the self-test.
 4. The three scripts of the reading find nothing unnoticed.
-5. All eight gates hold on the trunk without any change to a source.
+5. A release with a schema file that is not listed fails the `release`
+   check, and the trunk between releases does not.
+6. All eight gates hold on the trunk without any change to a source.
 
 ## Evidence to hand in
 

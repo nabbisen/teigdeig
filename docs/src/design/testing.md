@@ -188,6 +188,7 @@ artefacts. The `policy` gate has one module for each rule
 | `placement` | Tests live beside the code that they test, in `tests.rs`; nothing else is compiled only for tests; there is no `mod.rs` |
 | `versions` | The tools and the local runtime are pinned to one exact version each |
 | `workflows` | Actions are named by commit; the token of a run may only read |
+| `release` | The version, the changelog and the versions of the interfaces agree with what the owner decided; a migration or a version of a schema that was released has not changed |
 | `book`, `rfcs` | Every page is in the table of contents; decision records and RFCs are numbered, indexed, and in the state that their place says |
 | `content` | Nothing is committed that names a machine, a person's address or a secret, or that is not text |
 

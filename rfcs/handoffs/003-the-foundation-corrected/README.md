@@ -11,7 +11,7 @@ that would have found it.
 
 | Unit | Title | State |
 |---|---|---|
-| [003-01](./01-a-check-for-each-claim.md) | A check for each claim that had none | Not started |
+| [003-01](./01-a-check-for-each-claim.md) | A check for each claim that had none | Approved, with follow-ups, on 2026-12-31: all nine claims are true, and each has its check. The follow-ups are a step of unit 003-02 and a step of unit 003-06 |
 | [003-02](./02-the-policy-gate.md) | The `policy` gate guards what it says | Not started |
 | [003-03](./03-examples-that-must-not-compile.md) | An example that must not compile names its error | Not started |
 | [003-04](./04-sealed-stores.md) | The stores come out of the ports sealed | Not started |
