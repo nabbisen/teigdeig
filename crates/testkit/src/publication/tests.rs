@@ -700,9 +700,63 @@ fn inputs_that_change_under_a_publication_fail_it() {
         .raw(r#"UPDATE revisions SET fields = '{"body":"Changed.","title":"Changed"}' WHERE number = 2"#)
         .unwrap();
 
+    stage.world.faults.take_log();
     let failed = stage.try_publish(&owner, &parcel, "second").unwrap();
+    let log = stage.world.faults.take_log();
     assert_eq!(failure(&failed), Some(FailureCode::NotDeterministic));
+    // What it would have written is not what it recorded, so it writes
+    // nothing at all.
+    assert_eq!(
+        (count(&log, "bucket.create"), count(&log, "bucket.replace")),
+        (0, 0),
+        "{log:?}"
+    );
     assert_eq!(stage.public(&parcel), public);
+}
+
+/// The statement that asks for a publication refuses a second open one by
+/// its own condition, and never reaches the index. So the index is asked
+/// here by a plain insert.
+#[test]
+fn the_database_keeps_one_open_publication_for_a_site() {
+    let stage = Stage::new();
+    let data = &stage.world.tenant_data;
+    let insert = |id: &str, site: &str, state: PublicationState| {
+        data.raw(&format!(
+            "INSERT INTO publications (tenant_id, id, site_id, kind, state, idempotency_key, \
+             release_id, requested_by, requested_at_ms, updated_at_ms) VALUES ('ten_a', '{id}', \
+             '{site}', 'publish', '{}', '{id}', 'rel_a', 'pri_a', 0, 0)",
+            state.name()
+        ))
+    };
+    let open_states = PublicationState::ALL
+        .into_iter()
+        .filter(|state| !state.is_final());
+    for open in open_states {
+        for ended in [PublicationState::Published, PublicationState::Failed] {
+            let site = format!("sit_{}_{}", open.name(), ended.name());
+            let (first, second) = (format!("{site}_first"), format!("{site}_second"));
+            insert(&first, &site, open).unwrap();
+
+            let refused = insert(&second, &site, PublicationState::Requested).expect_err(&format!(
+                "a second open publication beside one {}",
+                open.name()
+            ));
+            assert!(
+                refused.to_string().contains(
+                    "UNIQUE constraint failed: publications.tenant_id, publications.site_id"
+                ),
+                "{refused}"
+            );
+
+            data.raw(&format!(
+                "UPDATE publications SET state = '{}' WHERE id = '{first}'",
+                ended.name()
+            ))
+            .unwrap();
+            insert(&second, &site, PublicationState::Requested).unwrap();
+        }
+    }
 }
 
 // ------------------------------------------------- what does not verify
@@ -778,6 +832,31 @@ fn a_release_that_does_not_verify_is_never_served() {
         stage.publish(&owner, &parcel, "fourth");
         assert_eq!(stage.title(&parcel, "cake").as_deref(), Some("Cake"));
     }
+}
+
+/// What is stored has the size of what was written and another content, and
+/// a digest that is right for that content: only a comparison with the digest
+/// of the manifest tells the two apart.
+#[test]
+fn a_document_with_another_digest_fails_verification() {
+    let stage = Stage::new();
+    let (parcel, owner) = second_is_due(&stage);
+    let before = stage.public(&parcel);
+    let open = stopped_before_verifying(&stage, &parcel, &owner);
+    let object = object_of(&stage, &parcel, &open, "cake");
+    let mut other = stage.world.bucket.peek(&object).unwrap();
+    other[0] ^= 1;
+    stage.world.bucket.tamper(&object, Some(other));
+
+    let failed = stage.try_publish(&owner, &parcel, "second").unwrap();
+    assert_eq!(
+        failed.failure,
+        Some((
+            FailureCode::IntegrityMismatch,
+            format!("the object {object} has another digest")
+        ))
+    );
+    assert_eq!(stage.public(&parcel), before);
 }
 
 #[test]

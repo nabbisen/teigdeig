@@ -1,0 +1,6 @@
+schema: event
+version: 1
+field: title, required true, text, max_chars 200, multiline false
+field: venue, required false, text, max_chars 200, multiline false
+field: seats, required false, integer, min 0, max 1000000
+field: online, required true, boolean

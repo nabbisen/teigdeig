@@ -911,26 +911,57 @@ fn the_things_of_another_tenant_are_not_found_under_ones_own() {
     let south = studio.stage.parcel("south");
     let me = south.owner.to_string();
     let mine = south.tenant.id.to_string();
-    for (operation, _) in prepared.operations() {
+    let stuck = prepared.stuck();
+    let operations = prepared.operations_with(stuck.clone());
+    let things = [
+        &prepared.site,
+        &prepared.entry,
+        &prepared.publication,
+        &stuck,
+    ];
+    let rows_of_theirs = || {
+        let world = &studio.stage.world;
+        let mut rows = world.registry.dump().unwrap();
+        rows.extend(world.tenant_data.dump().unwrap());
+        rows.retain(|row| row.contains(&prepared.tenant));
+        rows
+    };
+    let before = rows_of_theirs();
+
+    let mut tried = 0;
+    for (operation, _) in &operations {
         // Their identifiers, under my tenant.
         let crossed = operation.target.replace(&prepared.tenant, &mine);
-        if !crossed.contains(&prepared.entry)
-            && !crossed.contains(&prepared.publication)
-            && !crossed.contains(&prepared.site)
-        {
-            continue;
-        }
         let reply = studio.send(&Call {
             target: &crossed,
             ..operation.call(&me)
         });
-        assert_eq!(
-            (reply.status, reply.problem()),
-            (404, "not-found"),
-            "{crossed}: {}",
-            reply.json
-        );
+        tried += 1;
+        let context = format!("{} {crossed}: {}", operation.method, reply.json);
+        if things.iter().any(|thing| crossed.contains(thing.as_str())) {
+            assert_eq!(
+                (reply.status, reply.problem()),
+                (404, "not-found"),
+                "{context}"
+            );
+        } else {
+            // Such an address names nothing but the tenant, so it has no
+            // identifier to cross: with my own it is a request about what
+            // is mine. It is sent all the same, so that no operation is
+            // left out, and is told apart by its answer: it is done, and
+            // names nothing of theirs.
+            assert!(matches!(reply.status, 200 | 201), "{context}");
+            let answer = reply.json.to_string();
+            for theirs in things
+                .into_iter()
+                .chain([&prepared.tenant, &prepared.owner])
+            {
+                assert!(!answer.contains(theirs.as_str()), "{context}");
+            }
+        }
     }
+    assert_eq!(tried, operations.len());
+    assert_eq!(rows_of_theirs(), before);
 }
 
 // --------------------------------------------------------------- roles

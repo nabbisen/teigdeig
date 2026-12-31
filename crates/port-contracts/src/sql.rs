@@ -463,6 +463,36 @@ async fn counted<D: SqlText>(database: &D, report: &mut Report) {
         ),
         &(Ok(1), Ok(0)),
     );
+
+    held_back(database, report).await;
+}
+
+/// The way in which a use case writes only what may be written: an insert
+/// that becomes an update where the row is there, and an update whose
+/// condition can hold it back. The count is all that says which it was.
+async fn held_back<D: SqlText>(database: &D, report: &mut Report) {
+    const RAISE: &str = "INSERT INTO contract_things (id, label, amount) VALUES ('u1', 'set', ?1)
+        ON CONFLICT (id) DO UPDATE SET amount = excluded.amount
+        WHERE excluded.amount > contract_things.amount";
+    let to = |amount| [SqlValue::Integer(amount)];
+    let count = |outcome: Result<Outcome, SqlError>| outcome.map(|outcome| outcome.changes);
+    let inserted = count(one(database, RAISE, &to(5)).await);
+    let updated = count(one(database, RAISE, &to(7)).await);
+    let held = count(one(database, RAISE, &to(6)).await);
+    let together = database
+        .run_texts(&[(RAISE, &to(8)), (RAISE, &to(6))])
+        .await;
+    let left = number(
+        database,
+        "SELECT amount AS n FROM contract_things WHERE id = 'u1'",
+        NO_VALUES,
+    )
+    .await;
+    report.same(
+        "an insert that becomes an update says that it changed nothing where its condition holds the update back",
+        &(inserted, updated, held, changes(&together), left),
+        &(Ok(1), Ok(1), Ok(0), Ok(vec![1, 0]), Some(8)),
+    );
 }
 
 async fn atomic<D: SqlText>(database: &D, report: &mut Report) {

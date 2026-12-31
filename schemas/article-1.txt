@@ -1,0 +1,5 @@
+schema: article
+version: 1
+field: title, required true, text, max_chars 200, multiline false
+field: summary, required false, text, max_chars 500, multiline false
+field: body, required true, text, max_chars 60000, multiline true

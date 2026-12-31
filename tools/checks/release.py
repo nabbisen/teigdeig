@@ -1,5 +1,5 @@
-"""Versions, the changelog, released migrations, and the versions of the
-interfaces (decision record 0017).
+"""Versions, the changelog, released migrations and schemas, and the
+versions of the interfaces (decision record 0017).
 
 Two constants in this file are **the owner's**, and are changed for no
 other reason than a decision of the owner that a decision record quotes,
@@ -25,6 +25,10 @@ What the check holds:
   `Unreleased`, and every migration is in the list of released ones.
 * **A migration that was released is never edited** (requirement Q-ENG-7).
   Each is listed with the release that froze it and its digest then.
+* **A version of a schema that was released never changes.** The file that
+  keeps it in a fixed form is listed in the same way, and its version is
+  still in the code. That the code says what the file says is a test of
+  `teigdeig-testkit`.
 * The code names each interface in its promised version and in no other.
   Tests are not read for this: a test may ask for a version that does not
   exist, to see it refused.
@@ -67,6 +71,22 @@ RELEASED_MIGRATIONS = {
     ),
 }
 
+# Released schemas: the file that keeps one version of a schema in its fixed
+# form, `schemas/ID-VERSION.txt`, the release that froze it, its SHA-256.
+RELEASED_SCHEMAS = {
+    "schemas/article-1.txt": (
+        "0.1.0",
+        "86f5434885e00cae02f88af0f50c1138abe53a38c660e2ae8799a3bb308e0bef",
+    ),
+    "schemas/event-1.txt": (
+        "0.1.0",
+        "dad4ccd07b91c019b399712dbbcd7553339aaf011f27eac76225c3404a01ef32",
+    ),
+}
+# Where the code defines the schemas, and how it names a version there.
+SCHEMAS_IN_CODE = "crates/core/src/content.rs"
+SCHEMA_IN_CODE = re.compile(r'\bid: "([a-z0-9-]+)",\s+version: (\d+),')
+
 NOTHING_UNRELEASED = "Nothing yet."
 # Folders that hold nothing of ours, or nothing that is committed: these,
 # and every folder whose name begins with a point.
@@ -97,10 +117,12 @@ def problems(
     root: Path = ROOT,
     released: dict[str, tuple[str, str]] | None = None,
     promised: dict[str, tuple[str, int]] | None = None,
+    schemas: dict[str, tuple[str, str]] | None = None,
 ) -> list[str]:
     found: list[str] = []
     released = RELEASED_MIGRATIONS if released is None else released
     promised = PROMISED if promised is None else promised
+    schemas = RELEASED_SCHEMAS if schemas is None else schemas
 
     # ---------------------------------------------------- released migrations
     for name, (version_of, digest) in released.items():
@@ -111,6 +133,25 @@ def problems(
             found.append(
                 f"{name}: the migration was released with {version_of} and has changed; "
                 "a schema changes by a new migration, never by editing a released one"
+            )
+
+    # ------------------------------------------------------- released schemas
+    code = root / SCHEMAS_IN_CODE
+    defined = set(SCHEMA_IN_CODE.findall(code.read_text(encoding="utf-8"))) if code.is_file() else set()
+    for name, (version_of, digest) in schemas.items():
+        path = root / name
+        if not path.is_file():
+            found.append(f"{name}: the schema was released with {version_of} and its file is gone; it stays")
+        elif hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+            found.append(
+                f"{name}: the schema was released with {version_of} and has changed; "
+                "a released version never changes, a change is a new version"
+            )
+        schema, _, number = Path(name).stem.rpartition("-")
+        if (schema, number) not in defined:
+            found.append(
+                f"{name}: the schema was released with {version_of} and its version is not in the code "
+                f"({SCHEMAS_IN_CODE}); a released version stays"
             )
 
     # ------------------------------------------------------------ the version

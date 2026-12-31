@@ -17,8 +17,10 @@ and rules. The version of the trunk is `0.2.0-dev`: not a release.
   of the workspace, which is three numbers of the major version that the
   owner decided, with `-dev` between releases; the changelog; the
   migrations that 0.1.0 released, which are as they were released — a
-  schema changes by a new file; and the version in which the code names
-  each interface that others build on.
+  schema changes by a new file; the versions of the schemas of content
+  that 0.1.0 released, each kept in a file of `schemas/`, which do not
+  change either; and the version in which the code names each interface
+  that others build on.
 
 **In the documentation**
 

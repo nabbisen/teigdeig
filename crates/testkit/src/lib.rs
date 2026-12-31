@@ -38,6 +38,7 @@ mod interface;
 mod isolation;
 mod provisioning;
 mod publication;
+mod schemas;
 
 #[cfg(test)]
 mod fixture;

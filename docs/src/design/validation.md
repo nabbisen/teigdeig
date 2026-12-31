@@ -53,7 +53,7 @@ All of these are checks of the end-to-end gate, so they are observed again
 on every run. What is said of R2 and D1 is observed by the probe, which
 asks the adapters of the Workers for everything that their ports promise
 ([testing](testing.md#the-contracts-of-the-ports)): 19 promises of the
-bucket and 37 of SQL at the time of writing, each in the report by name.
+bucket and 38 of SQL at the time of writing, each in the report by name.
 
 ### Requests
 
@@ -85,14 +85,14 @@ bucket and 37 of SQL at the time of writing, each in the report by name.
 | Observation | Kept by |
 |---|---|
 | A batch is atomic: when a statement is refused by a constraint, or cannot run at all, none took effect | The probe |
-| Each statement reports the number of rows that it changed, alone and in a batch; a statement that changes nothing reports 0 also when it follows one that changed rows; a statement that reads reports 0 | The probe |
+| Each statement reports the number of rows that it changed, alone and in a batch; a statement that changes nothing reports 0 also when it follows one that changed rows; an insert that becomes an update, and is held back by the condition of the update, reports 0; a statement that reads reports 0 | The probe |
 | A number that is given is stored as an integer in a strict table, and a text of digits as text | The probe |
 | An integer comes back exactly up to 53 bits. Beyond that it would come back rounded: the adapter refuses it, on its way in and on its way out | The probe |
 | Foreign keys are enforced, and so is the kind of a column in a strict table | The probe |
 | A violated constraint — a key, `NOT NULL`, `CHECK`, a foreign key, the kind of a column — is an error whose text ends with `SQLITE_CONSTRAINT` and the extended name of the constraint | The probe |
 | A statement that cannot run — no such table, no such column, no SQL — is an error whose text ends with `SQLITE_ERROR`; one with too few or too many values says `Wrong number of parameter bindings for SQL query.` | The probe |
 | The error that a Worker catches repeats its text in its `cause`; the adapter keeps one copy | The probe's report |
-| A partial unique index is accepted | The end-to-end gate, which applies the migrations. That it is this index which refuses a second open publication has no test of its own yet ([RFC 003](https://github.com/nabbisen/teigdeig/blob/main/rfcs/accepted/003-the-foundation-corrected.md) adds one; not built yet) |
+| A partial unique index is accepted | The end-to-end gate, which applies the migrations. That it is this index which refuses a second open publication is tested on the stand-in, not on D1 |
 
 Two things were found by reading the source of the `worker` crate (0.10.0)
 and not by observation, and they shape the adapter. Its wrapper around the

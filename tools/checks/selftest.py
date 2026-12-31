@@ -476,6 +476,7 @@ class Versions(Planted):
 
 class Release(Planted):
     MIGRATION = "create table t (id);\n"
+    SCHEMA = "schema: article\nversion: 1\n"
 
     def tree(self) -> dict[str, str]:
         return {
@@ -487,6 +488,14 @@ class Release(Planted):
                 "## 0.9.0 — 2027-04-01\n\nNinth.\n\n### Known limits\n\n## 0.1.0 — 2026-12-31\n\nFirst.\n"
             ),
             "migrations/registry/0001_registry.sql": self.MIGRATION,
+            "schemas/article-1.txt": self.SCHEMA,
+            "crates/core/src/content.rs": (
+                'pub const STARTER_PACK: &[Schema] = &[Schema {\n'
+                '    id: "article",\n'
+                '    version: 1,\n'
+                '    fields: &[],\n'
+                '}];\n'
+            ),
             "crates/core/src/render.rs": (
                 'pub const INDEX_FORMAT: &str = "teigdeig.content-index/0";\n'
                 'pub const INDEX_PATH: &str = "/content/v0/index.json";\n'
@@ -501,9 +510,10 @@ class Release(Planted):
         self.released = {
             "migrations/registry/0001_registry.sql": ("0.1.0", hashlib.sha256(self.MIGRATION.encode()).hexdigest())
         }
+        self.schemas = {"schemas/article-1.txt": ("0.1.0", hashlib.sha256(self.SCHEMA.encode()).hexdigest())}
 
     def reports(self, *expected: str) -> None:  # type: ignore[override]
-        super().reports(release.problems(self.root, self.released), *expected)
+        super().reports(release.problems(self.root, self.released, schemas=self.schemas), *expected)
 
     def on_the_way(self) -> None:
         """The trunk between two releases."""
@@ -534,6 +544,29 @@ class Release(Planted):
     def test_the_migrations_of_the_repository_are_the_released_ones(self) -> None:
         # The real list, on the real files: the list itself must be right.
         found = [line for line in release.problems(ROOT) if line.startswith("migrations/")]
+        self.assertEqual(found, [])
+
+    # --------------------------------------------------------------- schemas
+
+    def test_a_released_schema_that_was_edited_is_refused(self) -> None:
+        self.change("schemas/article-1.txt", "version: 1", "version: 1\nfield: more")
+        self.reports("schemas/article-1.txt: the schema was released with 0.1.0 and has changed")
+
+    def test_a_released_schema_whose_file_is_gone_is_refused(self) -> None:
+        self.remove("schemas/article-1.txt")
+        self.reports("schemas/article-1.txt: the schema was released with 0.1.0 and its file is gone")
+
+    def test_a_released_version_that_is_not_in_the_code_is_refused(self) -> None:
+        self.change("crates/core/src/content.rs", "version: 1,", "version: 2,")
+        self.reports("schemas/article-1.txt: the schema was released with 0.1.0 and its version is not in the code")
+
+    def test_a_released_schema_that_is_not_in_the_code_is_refused(self) -> None:
+        self.change("crates/core/src/content.rs", 'id: "article",', 'id: "essay",')
+        self.reports("schemas/article-1.txt: the schema was released with 0.1.0 and its version is not in the code")
+
+    def test_the_schemas_of_the_repository_are_the_released_ones(self) -> None:
+        # The real list, on the real files and the real code.
+        found = [line for line in release.problems(ROOT) if line.startswith("schemas/")]
         self.assertEqual(found, [])
 
     # ----------------------------------------------------------- the version

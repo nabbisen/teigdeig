@@ -193,6 +193,13 @@ class Run:
             {"id": north, "slug": "north", "name": "North", "state": "active", "role": "owner"}
         ], me)
 
+        # The only owner cannot stop being one, and is told so.
+        kept = runtime.studio(ada, "PUT", f"{home}/members/{ada}", {"role": "editor"})
+        self.status("the last owner keeps the role", kept, 409)
+        self.check("the refusal says why", kept.problem == "last-owner", kept.body)
+        members = runtime.studio(ada, "GET", f"{home}/members").json["members"]
+        self.check("the members are as they were", members == [{"principal": ada, "role": "owner"}], members)
+
         # Roles: the owner adds an editor; the editor writes and cannot publish.
         self.status(
             "the owner adds an editor",
@@ -294,6 +301,19 @@ class Run:
             "content-security-policy": "default-src 'none'; frame-ancestors 'none'",
         }.items():
             self.check(f"the document has the header {name}", headers.get(name) == value, headers)
+
+        # The delivery crate is never given a query string: the Worker drops
+        # it, and only a request to the Worker can show that it does.
+        def whole(reply: Reply) -> tuple[int, dict[str, str], bytes]:
+            return reply.status, reply.headers, reply.body
+
+        for query in ("?v=2", "?", "?path=/content/v0/index.json"):
+            queried = runtime.public(PUBLIC_HOST, BREAD + query)
+            self.check(
+                f"a query string changes nothing of a public answer ({query})",
+                whole(queried) == whole(document),
+                (whole(document), whole(queried)),
+            )
         index = self.status("the public reads the index", runtime.public(PUBLIC_HOST, INDEX), 200).json
         self.check("the index lists the entry", [line["path"] for line in index["entries"]] == [BREAD], index)
 

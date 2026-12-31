@@ -77,7 +77,7 @@ integration is the full run; it is not a substitute for looking first.
 | `bindings` | The public Worker has the bucket and nothing else; the studio has its two databases and the bucket; the committed configuration declares no variable; the probe has stores of its own |
 | `placement` | No `mod.rs`; tests in `tests.rs` beside their module; nothing else is compiled for tests only |
 | `versions` | The pinned tools are the versions that the lock files name |
-| `release` | The version of the workspace is three numbers of the major version that the owner decided — 0 — with `-dev` between releases, and agrees with the changelog, whose releases stand newest first with their days; a release commit has nothing unreleased and lists its migrations; a migration that was released is as it was released; the code names each interface that others build on in its promised version. Two constants of this check are the owner's |
+| `release` | The version of the workspace is three numbers of the major version that the owner decided — 0 — with `-dev` between releases, and agrees with the changelog, whose releases stand newest first with their days; a release commit has nothing unreleased and lists its migrations; a migration that was released is as it was released, and so is the file that keeps a released version of a schema, whose version is still in the code; the code names each interface that others build on in its promised version. Two constants of this check are the owner's |
 | `workflows` | A workflow of continuous integration names each action by its commit, and its token may only read |
 | `book` | Every page is in the table of contents; decision records are named, numbered and listed |
 | `rfcs` | RFCs are in the folder of their status, numbered once, and listed |
@@ -116,6 +116,7 @@ workers/
 migrations/
   registry/    the schema of the registry
   tenant-data/ the schema of tenant data
+schemas/       the released versions of the content schemas, one file each
 tools/         the gates, the developer's commands, the local runtime
 docs/          this book
 rfcs/          the RFCs and their handoffs

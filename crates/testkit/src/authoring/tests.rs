@@ -312,14 +312,13 @@ fn the_lists_of_the_registry_are_cut_at_the_same_limit() {
         (hostnames.items.len(), hostnames.complete),
         (MAX_LISTED, false)
     );
-    // A hostname that is not listed is served all the same.
-    assert_eq!(
-        stage
-            .ask("www.north.example", "/content/v0/index.json")
-            .status,
-        404,
-        "nothing is published yet, and the hostname is known"
-    );
+    // A hostname that the list leaves out is served all the same. It is
+    // the first one of the parcel, which sorts after every other.
+    assert!(!hostnames.items.contains(&parcel.host));
+    stage.ready_article(&owner, "bread", "Bread");
+    stage.publish(&owner, &parcel, "first");
+    let served = stage.ask(parcel.host.as_str(), "/content/v0/index.json");
+    assert_eq!(served.status, 200);
 
     // The tenants of one principal.
     let busy = stage.principal("Busy");

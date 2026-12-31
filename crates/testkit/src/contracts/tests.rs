@@ -93,6 +93,9 @@ enum SqlDefect {
     EmptyIsNull,
     /// Gives the rows back in another order.
     Reordered,
+    /// Counts a row for an update that its condition held back, as a count
+    /// of the rows that were looked at would.
+    CountsHeldBack,
 }
 
 struct BrokenDatabase<'a> {
@@ -148,6 +151,14 @@ impl SqlText for BrokenDatabase<'_> {
                 }
                 Ok(outcomes)
             }
+            (SqlDefect::CountsHeldBack, Ok(mut outcomes)) => {
+                for ((text, _), outcome) in statements.iter().zip(&mut outcomes) {
+                    if text.contains("DO UPDATE") && outcome.changes == 0 {
+                        outcome.changes = 1;
+                    }
+                }
+                Ok(outcomes)
+            }
             (SqlDefect::NoConstraint, Err(SqlError::Constraint(said))) => {
                 Err(SqlError::Broken(said))
             }
@@ -177,6 +188,10 @@ fn a_database_that_breaks_a_promise_of_the_sql_port_is_found() {
         (
             SqlDefect::StaleCount,
             "a statement that names what was read changes a row once, and says so both times",
+        ),
+        (
+            SqlDefect::CountsHeldBack,
+            "an insert that becomes an update says that it changed nothing where its condition holds the update back",
         ),
         (
             SqlDefect::NoConstraint,

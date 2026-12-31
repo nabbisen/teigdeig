@@ -88,7 +88,8 @@ Nothing of either may fail. What is asked:
   number. Every statement says how many rows it changed, alone and inside a
   batch, also when it follows one that changed something and changes
   nothing itself — by a condition that finds no row, a key that is taken,
-  a selection that is empty. A batch that is refused leaves nothing
+  a selection that is empty, or a condition that holds back the update
+  which an insert became. A batch that is refused leaves nothing
   behind, whether a constraint ended it or a statement that cannot run. A
   constraint that refused — a key, a missing value, a check, a foreign key,
   the kind of a column — is told apart from a statement that cannot run.
@@ -125,7 +126,7 @@ What the probe shows is how the *local runtime* behaves. See
 | Module | Proves |
 |---|---|
 | `authorization` | Every role can do exactly what the table of permissions says; the permissions that a member is shown are the ones that work; a suspended tenant can be read and not changed; a tenant keeps one owner |
-| `isolation` | With two tenants on every path: one statement decides about a session; no identifier of the other finds anything; the work of one changes nothing of the other; a hostname serves its own site; every statement on tenant data sees one tenant, whatever else is stored |
+| `isolation` | With two tenants on every path: one statement decides about a session; no identifier of the other finds anything; no row can refer to a row of the other; the work of one changes nothing of the other; a hostname serves its own site; every statement on tenant data sees one tenant, whatever else is stored |
 | `catalogue` | Every statement is accepted by its own database and refused by the other, and is one that the platform is documented to take; one journey runs every statement |
 | `authoring` | A save answers with the revision that it wrote; two authors who start from the same revision cannot both save; lists come newest first and say when they were cut |
 | `provisioning` | A slug that is taken costs nothing and names its tenant; two requests for one slug make one tenant; a tenant or a binding that stops anywhere is there completely or not at all |
@@ -133,6 +134,7 @@ What the probe shows is how the *local runtime* behaves. See
 | `interface` | The HTTP interface: the order of the checks, every address with every method and every role, every refusal and its shape, that a stranger learns nothing, that a list never passes for more than it is |
 | `contracts` | The doubles keep what the ports promise; doubles that were broken on purpose are found |
 | `bucket` | The double's own conditions, its failures on demand and its hooks |
+| `schemas` | Every version of a schema is as the file that keeps it says (`schemas/`), and every file has its version |
 
 Three more tests are of another kind: they are code that **must not
 compile**. A statement cannot be made from text, a port cannot be reached
@@ -157,8 +159,9 @@ bucket, and does three things.
    release is taken back. Along the way it checks what only this level can:
    the exact bytes and headers of public answers, that the hostname of a
    request is the runtime's and not a header's, that unknown methods are
-   refused, that the studio is not reachable on a public hostname, and that
-   one tenant's journey leaves the other untouched.
+   refused, that a query string changes nothing, that the studio is not
+   reachable on a public hostname, and that one tenant's journey leaves the
+   other untouched.
 3. **It damages the bucket.** Nothing of teigdeig can remove a published
    object or change its bytes, so the tool that runs the local runtime
    lets the test do it. An object without its digest, with other bytes, or

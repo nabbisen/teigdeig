@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use teigdeig_app::authoring;
 use teigdeig_app::control::{self, ReservedHostnames};
 use teigdeig_app::error::{AppError, Conflict};
@@ -12,7 +14,7 @@ use teigdeig_core::time::Timestamp;
 use crate::faults::FaultMode;
 use crate::fixture::{Parcel, Stage, article_fields, key};
 use crate::run;
-use crate::sqlite::Executed;
+use crate::sqlite::{Executed, SqliteDatabase};
 
 const NOT_FOUND: AppError = AppError::Refused(Refusal::NotFound);
 
@@ -415,6 +417,225 @@ fn a_reserved_hostname_cannot_be_bound() {
         },
     ))
     .unwrap();
+}
+
+// -------------------------------------------------------- the foreign keys
+
+/// The foreign keys of both databases as their migrations make them: a
+/// table and its columns, and the table and columns that they refer to. A
+/// key that a migration adds is added here, and gets its try below.
+const REGISTRY_KEYS: [&str; 4] = [
+    "hostnames (tenant_id, site_id) -> sites (tenant_id, id)",
+    "memberships (principal_id) -> principals (id)",
+    "memberships (tenant_id) -> tenants (id)",
+    "sites (tenant_id) -> tenants (id)",
+];
+const TENANT_DATA_KEYS: [&str; 4] = [
+    "publication_inputs (tenant_id, entry_id, revision) -> revisions (tenant_id, entry_id, number)",
+    "publication_inputs (tenant_id, publication_id) -> publications (tenant_id, id)",
+    "releases (tenant_id, publication_id) -> publications (tenant_id, id)",
+    "revisions (tenant_id, entry_id) -> entries (tenant_id, id)",
+];
+
+/// The foreign keys that a database has, as it says itself.
+fn foreign_keys(database: &SqliteDatabase) -> Vec<String> {
+    let found = database
+        .run_text(
+            "SELECT t.name AS child, k.id AS id, k.\"table\" AS parent, \
+             k.\"from\" AS taken, k.\"to\" AS referred \
+             FROM sqlite_master t, pragma_foreign_key_list(t.name) k \
+             WHERE t.type = 'table' ORDER BY t.name, k.id, k.seq",
+            &[],
+        )
+        .unwrap();
+    // A key of several columns is one row for each column.
+    let mut keys = BTreeMap::<(String, i64), (String, Vec<String>, Vec<String>)>::new();
+    for row in &found.rows {
+        let text = |column| row.text(column).unwrap().to_owned();
+        let key = keys
+            .entry((text("child"), row.integer("id").unwrap()))
+            .or_insert_with(|| (text("parent"), Vec::new(), Vec::new()));
+        key.1.push(text("taken"));
+        key.2.push(text("referred"));
+    }
+    let mut written: Vec<String> = keys
+        .into_iter()
+        .map(|((child, _), (parent, taken, referred))| {
+            format!(
+                "{child} ({}) -> {parent} ({})",
+                taken.join(", "),
+                referred.join(", ")
+            )
+        })
+        .collect();
+    written.sort_unstable();
+    written
+}
+
+#[test]
+fn the_foreign_keys_are_the_ones_written_here() {
+    let stage = Stage::new();
+    assert_eq!(foreign_keys(&stage.world.registry), REGISTRY_KEYS);
+    assert_eq!(foreign_keys(&stage.world.tenant_data), TENANT_DATA_KEYS);
+}
+
+/// Two inserts that differ only in what they refer to: the one that refers
+/// `elsewhere` is refused as a foreign key, the one that refers `here` is
+/// accepted. The refused one comes first, so that it cannot be refused for
+/// colliding with the accepted one.
+fn refers_only_here(
+    database: &SqliteDatabase,
+    insert: &dyn Fn(&str) -> String,
+    elsewhere: &str,
+    here: &str,
+) {
+    let refused = database.raw(&insert(elsewhere));
+    let refused = refused.expect_err(&format!("accepted: {}", insert(elsewhere)));
+    assert!(
+        refused
+            .to_string()
+            .contains("FOREIGN KEY constraint failed"),
+        "{refused}: {}",
+        insert(elsewhere)
+    );
+    database
+        .raw(&insert(here))
+        .unwrap_or_else(|error| panic!("{error}: {}", insert(here)));
+}
+
+#[test]
+fn a_row_of_one_tenant_cannot_reference_a_row_of_another() {
+    let stage = Stage::new();
+    let (north, south) = two_parcels(&stage);
+    let entry_of = |parcel: &Parcel| {
+        run(authoring::entries(&*stage.world, &stage.owner(parcel)))
+            .unwrap()
+            .items[0]
+            .id
+            .to_string()
+    };
+    let publication_of = |parcel: &Parcel| {
+        run(publishing::publications(
+            &*stage.world,
+            &stage.owner(parcel),
+            parcel.site.id,
+        ))
+        .unwrap()
+        .items[0]
+            .id
+            .to_string()
+    };
+    let (bread, other_bread) = (entry_of(&north), entry_of(&south));
+    let (publication, other_publication) = (publication_of(&north), publication_of(&south));
+    // Entries of the north that no publication has as an input yet.
+    let owner = stage.owner(&north);
+    let rolls = stage.article(&owner, "rolls", "Rolls").entry.id.to_string();
+    let cake = stage.article(&owner, "cake", "Cake").entry.id.to_string();
+    let member = stage.principal("A member").to_string();
+    let newcomer = stage.principal("A newcomer").to_string();
+    let tenant = north.tenant.id.to_string();
+    let (site, other_site) = (north.site.id.to_string(), south.site.id.to_string());
+    let (registry, data) = (&stage.world.registry, &stage.world.tenant_data);
+
+    // A key that carries the tenant: the reference crosses to the other
+    // tenant's row, which exists.
+    refers_only_here(
+        registry,
+        &|site| {
+            format!(
+                "INSERT INTO hostnames (hostname, tenant_id, site_id, created_at_ms) \
+                 VALUES ('more.north.example', '{tenant}', '{site}', 0)"
+            )
+        },
+        &other_site,
+        &site,
+    );
+    refers_only_here(
+        data,
+        &|entry| {
+            format!(
+                "INSERT INTO revisions (tenant_id, entry_id, number, schema_version, fields, \
+                 author_id, created_at_ms) VALUES ('{tenant}', '{entry}', 2, 1, '{{}}', 'x', 0)"
+            )
+        },
+        &other_bread,
+        &bread,
+    );
+    refers_only_here(
+        data,
+        &|publication| {
+            format!(
+                "INSERT INTO publication_inputs (tenant_id, publication_id, entry_id, revision, \
+                 schema, slug) VALUES ('{tenant}', '{publication}', '{rolls}', 1, 'article', \
+                 'rolls')"
+            )
+        },
+        &other_publication,
+        &publication,
+    );
+    refers_only_here(
+        data,
+        &|entry| {
+            format!(
+                "INSERT INTO publication_inputs (tenant_id, publication_id, entry_id, revision, \
+                 schema, slug) VALUES ('{tenant}', '{publication}', '{entry}', 1, 'article', \
+                 'other')"
+            )
+        },
+        &other_bread,
+        &cake,
+    );
+    refers_only_here(
+        data,
+        &|publication| {
+            format!(
+                "INSERT INTO releases (tenant_id, id, site_id, publication_id, manifest_sha256, \
+                 manifest_bytes, documents, created_at_ms) VALUES ('{tenant}', 'rel_x', \
+                 '{site}', '{publication}', 'x', 1, 1, 0)"
+            )
+        },
+        &other_publication,
+        &publication,
+    );
+
+    // A key of one column refers to a row by its identifier alone, so there
+    // is no second column that could name another tenant: a site belongs to
+    // the tenant that it names, and a membership is what makes a principal a
+    // member of a tenant, because a principal belongs to none. What can be
+    // wrong is a row that is not there.
+    refers_only_here(
+        registry,
+        &|tenant| {
+            format!(
+                "INSERT INTO sites (tenant_id, id, slug, name, created_at_ms) \
+                 VALUES ('{tenant}', 'sit_x', 'second', 'Second', 0)"
+            )
+        },
+        "ten_nobody",
+        &tenant,
+    );
+    refers_only_here(
+        registry,
+        &|tenant| {
+            format!(
+                "INSERT INTO memberships (tenant_id, principal_id, role, created_at_ms) \
+                 VALUES ('{tenant}', '{member}', 'viewer', 0)"
+            )
+        },
+        "ten_nobody",
+        &tenant,
+    );
+    refers_only_here(
+        registry,
+        &|principal| {
+            format!(
+                "INSERT INTO memberships (tenant_id, principal_id, role, created_at_ms) \
+                 VALUES ('{tenant}', '{principal}', 'viewer', 0)"
+            )
+        },
+        "pri_nobody",
+        &newcomer,
+    );
 }
 
 // ------------------------------------------------- one tenant, whatever else is stored
