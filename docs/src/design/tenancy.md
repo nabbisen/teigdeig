@@ -49,7 +49,9 @@ open_session(principal, tenant)
   `session.require(Permission::ContentWrite)?`. It reaches the stores of
   the session's ports, and no others.
 
-A function that did not authorize has no session, so it cannot open a
+Outside the crate of the use cases, the one way to a tenant's session is to
+ask `open_session`, which asks the registry of the ports that it is given.
+A function that was refused there has no session, so it cannot open a
 tenant's data, and the compiler says so. The operator is kept the same way:
 `open_operator` compares a principal with the one that the ports name, and
 is the one place where an `OperatorSession` is made. These things are kept
@@ -68,7 +70,9 @@ and fails when `authorize` or `authorize_operator` is named anywhere but in
 the module of the sessions, or when SQL is run as text anywhere above the
 adapter. What neither the compiler nor that search can see — that a use case asks for the *right* permission — is
 checked by a test that walks every operation of the interface with every
-role and compares the answers with the table of permissions.
+role and compares the answers with the table of permissions. [The page on
+security](security.md#what-the-compiler-holds-and-what-is-trusted) names
+the places that are trusted and what holds each.
 
 **A tenant in an address is a claim, not an authority.** It chooses which
 membership is looked up. A tenant that does not exist and a tenant that the

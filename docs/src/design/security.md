@@ -53,13 +53,43 @@ Two boundaries carry most of the weight:
   the caller is a member, and every statement and every object key carries
   the tenant ([tenancy](tenancy.md)).
 
+## What the compiler holds, and what is trusted
+
+A store comes out of the ports sealed, and a session, a tenant's or the
+operator's, carries the ports that it was opened on. Against every crate
+but `teigdeig-app`, which holds the use cases, the compiler holds that:
+
+- what the ports sealed — the registry, the data of tenants, the bucket,
+  who the operator is — cannot be opened;
+- what other ports sealed cannot be handed out as one's own;
+- a session cannot be made from its parts;
+- nor can a statement, so that no SQL but the catalogue's passes the port
+  of a database.
+
+So ports of somebody's own making give a session that reaches their own
+stores and no others ([0020](../adr/0020-proofs-bound-to-their-stores.md)).
+
+Types do not hold the rest. Five places are trusted, and something holds
+each of them:
+
+| Place | Why it is trusted | What holds it |
+|---|---|---|
+| `teigdeig-app` | It is where a use case is written, and where a seal is opened | Review; the test that walks every operation with every role; the `policy` gate holds the digest of the one module that makes sessions, so that a change of it is a change of the check too |
+| The sign-in of `teigdeig-api` | It says whom a request acts for. Whoever can name a principal can open that principal's session, and the identifier of a principal is no secret | Review; the `policy` gate: what opens the operator's session and what finds a principal are named in the file of the sign-in and nowhere else, and what opens a tenant's session and what lists a principal's tenants are each named once in the file of the handlers |
+| What implements a store or the ports | It owns the stores: the adapters, the studio Worker's `Platform`, the stand-ins and one test of the test kit, and the examples that must not compile | Review; the `policy` gate: the three are implemented in the files that are listed and nowhere else |
+| The entry of a Worker | It owns the bindings of the platform | Review; the configuration, which binds nothing else; the `policy` gate: a Worker names a binding only where and as often as is listed, and has one configuration file |
+| The lints of the workspace | `unsafe` would undo all of the above | The `policy` gate: the workspace forbids it, and every crate takes the lints of the workspace |
+
+The checks of the `policy` gate search for names. They are a net behind
+these places and no proof of them ([testing](testing.md#static-checks)).
+
 ## Threats, and what answers them
 
 "Built" means: in the code of 0.1.0, with a test that fails without it.
 
 | Threat | Built in 0.1.0 | Not yet |
 |---|---|---|
-| **A member reads or changes another tenant's data** | Proof of access as a type, made in one place from one statement; statements that only the catalogue can make, each with the tenant bound; keys that include the tenant; the isolation scenarios, and the comparison of a tenant alone with the same tenant among others | Real sign-in, without which a "member" is whoever holds the development key |
+| **A member reads or changes another tenant's data** | Proof of access as a type, made in one module from one statement, and good only for the stores that were asked; statements that only the catalogue can make, each with the tenant bound; keys that include the tenant; the isolation scenarios, and the comparison of a tenant alone with the same tenant among others | Real sign-in, without which a "member" is whoever holds the development key |
 | **A member does more than their role allows** | The permission is asked where a request arrives and again where the data is opened; a test walks every operation with every role | Roles are provisional: the set of roles is [an open decision](../requirements/open-decisions.md) |
 | **A stranger finds out which tenants exist** | One answer, byte for byte and statement for statement, for a tenant that is not yours and a tenant that does not exist; one answer for every public "not found" | The time of an answer was not measured |
 | **A caller learns about a request that they may not make** | The order of the checks: the address, the sign-in, the membership and the permission come before the query, the headers and the body, and the body is not read before them | — |

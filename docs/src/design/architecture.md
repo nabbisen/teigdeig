@@ -120,10 +120,14 @@ request ─► studio Worker ─► teigdeig-api
 ```
 
 Step 4 is where access to a tenant begins to exist. The use cases take a
-*session*, and a tenant's data can only be opened with one. A handler that
-did not authorize has nothing to open the data with: the compiler refuses
-it ([0010](../adr/0010-authorization.md)). [Tenancy](tenancy.md) describes
-the mechanism.
+*session* and no stores beside it: the session carries the ports that it
+was opened on. A tenant's data can only be opened with one, and a handler
+that did not authorize has none: the compiler refuses to make a session
+from its parts ([0010](../adr/0010-authorization.md),
+[0020](../adr/0020-proofs-bound-to-their-stores.md)).
+[Tenancy](tenancy.md) describes the mechanism, and
+[security](security.md#what-the-compiler-holds-and-what-is-trusted) says
+what is trusted beyond the compiler.
 
 The order is a rule of its own: **nobody is told anything about a request
 before it is known that they may make it.** A member without the
@@ -173,11 +177,11 @@ has a defect:
    has bound has a binding ([0012](../adr/0012-hostnames.md)).
 2. **A tenant in an address is a claim.** It chooses which membership is
    looked up, and never selects data by itself.
-3. **A tenant's data is opened with a proof of access**, which only the
-   authorization check can make. One statement decides about it: the
-   principal, the tenant, the membership and the state of each are read
-   together, so no change between two reads can make a session that was
-   never true.
+3. **A tenant's data is opened with a session**, which is made where the
+   registry was asked and nowhere else, and reaches the stores whose
+   registry that was. One statement decides about it: the principal, the
+   tenant, the membership and the state of each are read together, so no
+   change between two reads can make a session that was never true.
 4. **Every statement on tenant data binds the tenant's identifier**, and a
    test fails for a statement that does not. Statements exist only in one
    catalogue; no other code can make one.

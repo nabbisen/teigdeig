@@ -125,6 +125,7 @@ What the probe shows is how the *local runtime* behaves. See
 
 | Module | Proves |
 |---|---|
+| `borrowed_ports` | Ports of somebody's own making, whose registry says "owner" to everybody, give sessions with which every use case reaches those ports' stores and asks the other stores nothing |
 | `authorization` | Every role can do exactly what the table of permissions says; the permissions that a member is shown are the ones that work; a suspended tenant can be read and not changed; a tenant keeps one owner |
 | `isolation` | With two tenants on every path: one statement decides about a session; no identifier of the other finds anything; no row can refer to a row of the other; the work of one changes nothing of the other; a hostname serves its own site; every statement on tenant data sees one tenant, whatever else is stored |
 | `catalogue` | Every statement is accepted by its own database and refused by the other, and is one that the platform is documented to take; one journey runs every statement |
@@ -139,9 +140,9 @@ What the probe shows is how the *local runtime* behaves. See
 Some tests are of another kind: they are code that **must not compile**.
 A statement cannot be made from text; a store, which comes out of the
 ports sealed, can neither be reached outside the use cases nor handed out
-by ports that did not seal it, for each of the three stores; and a session
-for a tenant cannot be made outside the function that reads the
-membership.
+by ports that did not seal it, for each of the three stores, and neither
+can who the operator is; and neither a tenant's session nor the operator's
+can be made from its parts.
 
 Each is a file of `crates/testkit/examples/` that names the code of the
 error which must refuse it and a phrase of its message, and marks the
@@ -212,7 +213,8 @@ dependency, is seen by review only.
 
 Where a rule can be a type instead, it is one, and the check is only the
 net behind it: a statement is a value that only the catalogue makes; a
-store comes out of the ports sealed, and only the use cases open a seal.
+store comes out of the ports sealed, and only the use cases open a seal; a
+session is made in one module and carries the ports that it was opened on.
 
 ## Checking the tests
 
