@@ -8,8 +8,9 @@ this check does.
 * `authorize` makes the proof that a principal may act in a tenant. It is
   named in `crates/app/src/access.rs` only, in the one function that reads
   the membership from the registry and authorizes with what it read.
-* `authorize_operator` makes the proof that a request is the operator's. It
-  is named in `crates/api/src/sign_in.rs` only, where a request signs in.
+* `authorize_operator` makes the proof that a principal is the operator. It
+  is named in `crates/app/src/access.rs` only, in the one function that
+  compares with the principal that the ports name.
 * `execute_text` runs SQL that is given as text, below the catalogue of
   statements. It is named in the adapter itself and in the probe only: the
   studio runs statements of the catalogue, through the port.
@@ -65,9 +66,9 @@ RULES = (
     ),
     Rule(
         "authorize_operator",
-        ("crates/core/src/authz.rs", "crates/api/src/sign_in.rs"),
+        ("crates/core/src/authz.rs", "crates/app/src/access.rs"),
         True,
-        "the proof of the operator is made where a request signs in: crates/api/src/sign_in.rs",
+        "the proof of the operator is made where it is compared with what the ports name: crates/app/src/access.rs",
     ),
     Rule(
         "execute_text",
@@ -91,10 +92,12 @@ PORTS = ("Ports", "SqlExecutor", "Bucket")
 PORT_PLACES = (
     Place("Ports", "workers/studio/src/platform.rs"),
     Place("Ports", "crates/testkit/src/world.rs"),
-    # Examples that must not compile: each lends out the store of other ports.
+    # Examples that must not compile: each lends out, as its own, what other
+    # ports hold.
     Place("Ports", "crates/testkit/examples/registry_seal_handed_out.rs"),
     Place("Ports", "crates/testkit/examples/tenant_data_seal_handed_out.rs"),
     Place("Ports", "crates/testkit/examples/bucket_seal_handed_out.rs"),
+    Place("Ports", "crates/testkit/examples/operator_seal_handed_out.rs"),
     Place("SqlExecutor", "workers/adapters/src/database.rs"),
     Place("SqlExecutor", "crates/testkit/src/sqlite.rs"),
     Place("Bucket", "workers/adapters/src/bucket.rs"),

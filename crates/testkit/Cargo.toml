@@ -32,6 +32,18 @@ name = "tenant_session_from_parts"
 required-features = ["compile-fail"]
 
 [[example]]
+name = "operator_seal_opened"
+required-features = ["compile-fail"]
+
+[[example]]
+name = "operator_seal_handed_out"
+required-features = ["compile-fail"]
+
+[[example]]
+name = "operator_session_from_parts"
+required-features = ["compile-fail"]
+
+[[example]]
 name = "statement_from_parts"
 required-features = ["compile-fail"]
 

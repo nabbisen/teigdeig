@@ -350,6 +350,6 @@ fn only_the_configured_principal_is_the_operator() {
     let stage = Stage::new();
     let somebody = stage.principal("Somebody");
     assert!(authorize_operator(somebody, None).is_err());
-    assert!(authorize_operator(somebody, Some(stage.operator.principal())).is_err());
+    assert!(authorize_operator(somebody, Some(stage.operator().principal())).is_err());
     assert!(authorize_operator(somebody, Some(somebody)).is_ok());
 }

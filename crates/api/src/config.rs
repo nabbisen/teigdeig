@@ -170,6 +170,26 @@ fn hostnames(variable: &'static str, text: Option<&str>) -> Result<Vec<Hostname>
     Ok(found)
 }
 
+/// The principal that the configuration names as the operator of the
+/// platform: a value of development, as the sign-in is. Outside development,
+/// and where the variable is not set or blank, nobody. Whoever makes the ports
+/// asks this; the ports are what say who the operator is.
+///
+/// # Errors
+///
+/// Fails when the value is not the identifier of a principal.
+pub fn operator(values: &ConfigValues<'_>) -> Result<Option<PrincipalId>, ConfigError> {
+    if values.environment != Some(DEVELOPMENT) {
+        return Ok(None);
+    }
+    values
+        .operator
+        .map(str::trim)
+        .filter(|text| !text.is_empty())
+        .map(|text| text.parse().map_err(|_| ConfigError::Operator))
+        .transpose()
+}
+
 impl ApiConfig {
     /// Checks the values of a configuration.
     ///
@@ -192,17 +212,9 @@ impl ApiConfig {
             if !(MIN_KEY_CHARS..=MAX_KEY_CHARS).contains(&length) || !printable {
                 return Err(ConfigError::DevelopmentKey);
             }
-            let operator = match values
-                .operator
-                .map(str::trim)
-                .filter(|text| !text.is_empty())
-            {
-                Some(text) => Some(text.parse().map_err(|_| ConfigError::Operator)?),
-                None => None,
-            };
             SignIn::Development {
                 key: Sha256::of(key.as_bytes()),
-                operator,
+                operator: operator(&values)?,
             }
         } else {
             SignIn::Unavailable

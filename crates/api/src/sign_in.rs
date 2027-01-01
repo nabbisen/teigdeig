@@ -6,9 +6,9 @@
 //! development and nothing else, and why it exists only in an environment
 //! that calls itself `development`.
 
+use teigdeig_app::access::{self, OperatorSession};
 use teigdeig_app::control;
 use teigdeig_app::ports::Ports;
-use teigdeig_core::authz::{OperatorAccess, authorize_operator};
 use teigdeig_core::digest::Sha256;
 use teigdeig_core::id::PrincipalId;
 
@@ -20,11 +20,10 @@ use crate::problem::Problem;
 mod tests;
 
 /// The principal of a request that signed in.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) struct Caller {
+pub(crate) struct Caller<'p, P: ?Sized> {
     pub(crate) principal: PrincipalId,
-    /// The proof that the caller is the operator, if it is.
-    pub(crate) operator: Option<OperatorAccess>,
+    /// The operator's session, if the caller is the operator.
+    pub(crate) operator: Option<OperatorSession<'p, P>>,
 }
 
 /// The token of an `Authorization` header with the scheme `Bearer`.
@@ -54,12 +53,12 @@ fn shows_key(request: &ApiRequest<'_>, key: &Sha256) -> bool {
 }
 
 /// Finds out who a request acts for, or refuses it.
-pub(crate) async fn caller<P: Ports>(
-    ports: &P,
+pub(crate) async fn caller<'p, P: Ports>(
+    ports: &'p P,
     config: &ApiConfig,
     request: &ApiRequest<'_>,
-) -> Result<Caller, Problem> {
-    let SignIn::Development { key, operator } = &config.sign_in else {
+) -> Result<Caller<'p, P>, Problem> {
+    let SignIn::Development { key, .. } = &config.sign_in else {
         return Err(Problem::no_sign_in());
     };
     // Until the key is shown, a request learns nothing more than this.
@@ -76,7 +75,7 @@ pub(crate) async fn caller<P: Ports>(
                 "The header Teigdeig-Principal must name the principal that the request acts for.",
             )
         })?;
-    let operator = authorize_operator(principal, *operator).ok();
+    let operator = access::open_operator(ports, principal).ok();
     // The operator is named by the configuration. Everybody else is a
     // principal that the registry knows.
     if operator.is_none() && control::principal(ports, principal).await?.is_none() {

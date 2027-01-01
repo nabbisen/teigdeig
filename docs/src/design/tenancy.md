@@ -49,29 +49,24 @@ open_session(principal, tenant)
   `session.require(Permission::ContentWrite)?`. It reaches the stores of
   the session's ports, and no others.
 
-> **Known gap, found by the first reading of the foundation.** The
-> operator's proof is not yet kept as a tenant's session is: the function
-> that makes it is public, and only the search of the `policy` gate that is
-> described below the table holds where it is called. No request can make
-> use of that; code that passed review could. [RFC 003](https://github.com/nabbisen/teigdeig/blob/main/rfcs/accepted/003-the-foundation-corrected.md) corrects it; that
-> part is not built yet.
-
 A function that did not authorize has no session, so it cannot open a
-tenant's data, and the compiler says so. Four things are kept shut by
-types, each with examples that must not compile and that the tests keep:
+tenant's data, and the compiler says so. The operator is kept the same way:
+`open_operator` compares a principal with the one that the ports name, and
+is the one place where an `OperatorSession` is made. These things are kept
+shut by types, each with examples that must not compile and that the tests
+keep:
 
 | What cannot be written | Because |
 |---|---|
-| A session that no check made | Its fields are private to one module of the crate of the use cases |
-| A store reached into by a handler or an adapter | It comes out of the ports sealed, and only the crate of the use cases opens a seal |
-| A store of other ports handed out as one's own | A seal names in its type the ports that made it |
+| A session, of a tenant or of the operator, that no check made | Its fields are private to one module of the crate of the use cases |
+| A store, or who the operator is, reached into by a handler or an adapter | It comes out of the ports sealed, and only the crate of the use cases opens a seal |
+| A store, or the operator, of other ports handed out as one's own | A seal names in its type the ports that made it |
 | A statement made from text | A statement is a value that only the catalogue makes |
 
 Behind the types there is a net: the `policy` gate searches the sources
-and fails when `authorize` is named anywhere but in the module of
-`open_session`, when the operator's proof is made anywhere but in the
-sign-in, or when SQL is run as text anywhere above the adapter. What neither the compiler nor that
-search can see — that a use case asks for the *right* permission — is
+and fails when `authorize` or `authorize_operator` is named anywhere but in
+the module of the sessions, or when SQL is run as text anywhere above the
+adapter. What neither the compiler nor that search can see — that a use case asks for the *right* permission — is
 checked by a test that walks every operation of the interface with every
 role and compares the answers with the table of permissions.
 
@@ -81,10 +76,10 @@ caller is not a member of are refused identically, byte for byte, and
 before anything else of the request is looked at
 ([0010](../adr/0010-authorization.md)).
 
-**Operators are not members.** The operator's proof, `OperatorAccess`, is
-another type. It opens the operations of the registry — create a principal,
-create a tenant, bind a hostname — and no session. An operator asking for a
-tenant gets the same "not found" as any stranger.
+**Operators are not members.** The operator's session, `OperatorSession`,
+is another type than a tenant's. It opens the operations of the registry —
+create a principal, create a tenant, bind a hostname — and no tenant. An
+operator asking for a tenant gets the same "not found" as any stranger.
 
 **What a member is shown is what works.** The overview of a tenant lists
 the permissions that the session has at this moment: for a suspended

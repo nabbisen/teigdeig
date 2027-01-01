@@ -1,6 +1,6 @@
 //! What gives access to a store (decision record 0020): the seal in which a
-//! store comes out of the ports, and a session with the function that opens
-//! it.
+//! store comes out of the ports, and the two sessions, a tenant's and the
+//! operator's, each with the function that opens it.
 //!
 //! All of it is here and nothing else is, and the fields are private to this
 //! module: nothing outside it makes a session or reads what a seal holds.
@@ -21,7 +21,9 @@
 use core::fmt;
 use core::marker::PhantomData;
 
-use teigdeig_core::authz::{Membership, Permission, Refusal, TenantAccess, authorize};
+use teigdeig_core::authz::{
+    Membership, OperatorAccess, Permission, Refusal, TenantAccess, authorize, authorize_operator,
+};
 use teigdeig_core::id::{PrincipalId, TenantId};
 
 use crate::error::AppError;
@@ -137,4 +139,53 @@ pub async fn open_session<P: Ports>(
         access,
         placement,
     })
+}
+
+/// The operator of the platform, on the ports whose configuration names them.
+///
+/// Made by [`open_operator`] and nowhere else. Every use case of the operator
+/// takes one. It opens no tenant: an operator is a member of none.
+pub struct OperatorSession<'p, P: ?Sized> {
+    ports: &'p P,
+    access: OperatorAccess,
+}
+
+impl<'p, P: Ports + ?Sized> OperatorSession<'p, P> {
+    /// The operator.
+    #[must_use]
+    pub const fn principal(&self) -> PrincipalId {
+        self.access.principal()
+    }
+
+    /// The ports that the session was opened on.
+    pub(crate) const fn ports(&self) -> &'p P {
+        self.ports
+    }
+}
+
+/// Who the operator is, without the ports.
+impl<P: ?Sized> fmt::Debug for OperatorSession<'_, P> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("OperatorSession")
+            .field("access", &self.access)
+            .finish_non_exhaustive()
+    }
+}
+
+/// Compares a principal with the one that the ports name as the operator,
+/// and opens the operator's session if they are the same.
+///
+/// This is the one place where the operator's session is made, and the one
+/// place that calls [`authorize_operator`].
+///
+/// # Errors
+///
+/// Refuses, as not found, a principal that is not the operator, and every
+/// principal where the ports name no operator.
+pub fn open_operator<P: Ports>(
+    ports: &P,
+    principal: PrincipalId,
+) -> Result<OperatorSession<'_, P>, Refusal> {
+    let access = authorize_operator(principal, *ports.operator().open())?;
+    Ok(OperatorSession { ports, access })
 }

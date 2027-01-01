@@ -8,11 +8,13 @@
 
 use teigdeig_app::access::Sealed;
 use teigdeig_app::ports::{Placement, Ports};
+use teigdeig_core::id::PrincipalId;
 use teigdeig_core::time::Timestamp;
 
 /// Ports of one's own, which try to lend a store of the real ones.
 struct Borrowed<'a, P: Ports> {
     real: &'a P,
+    operator: Option<PrincipalId>,
     database: P::Sql,
 }
 
@@ -30,6 +32,10 @@ impl<P: Ports> Ports for Borrowed<'_, P> {
 
     fn published(&self) -> Sealed<'_, Self, P::Bucket> {
         self.real.published() //~ error
+    }
+
+    fn operator(&self) -> Sealed<'_, Self, Option<PrincipalId>> {
+        Sealed::new(self, &self.operator)
     }
 
     fn now(&self) -> Timestamp {

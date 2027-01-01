@@ -11,6 +11,7 @@ use std::rc::Rc;
 use teigdeig_app::access::Sealed;
 use teigdeig_app::ports::{Placement, Ports};
 use teigdeig_app::statements::Scope;
+use teigdeig_core::id::PrincipalId;
 use teigdeig_core::time::Timestamp;
 
 use crate::bucket::MemoryBucket;
@@ -26,6 +27,9 @@ pub struct World {
     pub tenant_data: SqliteDatabase,
     pub bucket: MemoryBucket,
     pub faults: Rc<Faults>,
+    /// The principal that the configuration of this world names as the
+    /// operator.
+    pub operator: Option<PrincipalId>,
     clock: Cell<i64>,
     random: Cell<u128>,
 }
@@ -43,6 +47,7 @@ impl World {
             tenant_data: SqliteDatabase::new(Scope::TenantData, Rc::clone(&faults))?,
             bucket: MemoryBucket::new(Rc::clone(&faults)),
             faults,
+            operator: Some(PrincipalId::from_parts(Timestamp::EPOCH, 0)),
             clock: Cell::new(START_MILLIS),
             random: Cell::new(1),
         })
@@ -65,6 +70,10 @@ impl Ports for World {
 
     fn published(&self) -> Sealed<'_, Self, MemoryBucket> {
         Sealed::new(self, &self.bucket)
+    }
+
+    fn operator(&self) -> Sealed<'_, Self, Option<PrincipalId>> {
+        Sealed::new(self, &self.operator)
     }
 
     fn now(&self) -> Timestamp {

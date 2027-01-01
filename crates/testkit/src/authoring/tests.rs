@@ -260,8 +260,7 @@ fn the_lists_of_the_registry_are_cut_at_the_same_limit() {
     // Hostnames of a site: it has one, and gets as many more.
     for number in 1..MAX_LISTED {
         run(control::bind_hostname(
-            world,
-            &stage.operator,
+            &stage.operator(),
             &ReservedHostnames::default(),
             HostRecord {
                 hostname: Hostname::parse(&format!("h{number}.north.example")).unwrap(),
@@ -279,8 +278,7 @@ fn the_lists_of_the_registry_are_cut_at_the_same_limit() {
         (MAX_LISTED, true)
     );
     run(control::bind_hostname(
-        world,
-        &stage.operator,
+        &stage.operator(),
         &ReservedHostnames::default(),
         HostRecord {
             hostname: Hostname::parse("one-more.north.example").unwrap(),
@@ -307,8 +305,7 @@ fn the_lists_of_the_registry_are_cut_at_the_same_limit() {
     let busy = stage.principal("Busy");
     for number in 1..=MAX_LISTED {
         run(control::create_tenant(
-            world,
-            &stage.operator,
+            &stage.operator(),
             NewTenant {
                 slug: slug(&format!("tenant-{number}")),
                 name: format!("Tenant {number}"),
@@ -320,8 +317,7 @@ fn the_lists_of_the_registry_are_cut_at_the_same_limit() {
     let all = run(control::tenants_of(world, busy)).unwrap();
     assert_eq!((all.items.len(), all.complete), (MAX_LISTED, true));
     run(control::create_tenant(
-        world,
-        &stage.operator,
+        &stage.operator(),
         NewTenant {
             slug: slug("one-more"),
             name: "One more".into(),

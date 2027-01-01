@@ -3,6 +3,7 @@
 use teigdeig_api::ConfigError;
 use teigdeig_app::access::Sealed;
 use teigdeig_app::ports::{Placement, Ports};
+use teigdeig_core::id::PrincipalId;
 use teigdeig_core::time::Timestamp;
 use teigdeig_worker_adapters::bucket::Published;
 use teigdeig_worker_adapters::database::Database;
@@ -18,13 +19,15 @@ pub(crate) struct Platform {
     registry: Database,
     tenant_data: Database,
     published: Published,
+    /// The principal that the configuration names as the operator.
+    operator: Option<PrincipalId>,
 }
 
 impl Platform {
     /// Finds the bindings, and tries the clock and the random generator
     /// once. A Worker that lacks one of them answers no request: an
     /// identifier is never made of a time or a number that is made up.
-    pub(crate) fn new(env: &Env) -> Result<Self, ConfigError> {
+    pub(crate) fn new(env: &Env, operator: Option<PrincipalId>) -> Result<Self, ConfigError> {
         if runtime::now().is_none() {
             return Err(ConfigError::Runtime("clock"));
         }
@@ -36,6 +39,7 @@ impl Platform {
             tenant_data: Database::bound(env, TENANT_DATA)
                 .ok_or(ConfigError::Binding(TENANT_DATA))?,
             published: Published::bound(env, PUBLISHED).ok_or(ConfigError::Binding(PUBLISHED))?,
+            operator,
         })
     }
 }
@@ -56,6 +60,10 @@ impl Ports for Platform {
 
     fn published(&self) -> Sealed<'_, Self, Published> {
         Sealed::new(self, &self.published)
+    }
+
+    fn operator(&self) -> Sealed<'_, Self, Option<PrincipalId>> {
+        Sealed::new(self, &self.operator)
     }
 
     fn now(&self) -> Timestamp {

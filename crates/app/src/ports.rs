@@ -10,6 +10,7 @@
 use std::collections::BTreeMap;
 
 use teigdeig_core::digest::Sha256;
+use teigdeig_core::id::PrincipalId;
 use teigdeig_core::time::Timestamp;
 
 use crate::access::Sealed;
@@ -340,6 +341,11 @@ pub trait Ports {
 
     /// The bucket of published releases.
     fn published(&self) -> Sealed<'_, Self, Self::Bucket>;
+
+    /// The principal that the configuration names as the operator of the
+    /// platform, if it names one. Sealed like a store: who it is decides
+    /// what [`crate::access::open_operator`] opens.
+    fn operator(&self) -> Sealed<'_, Self, Option<PrincipalId>>;
 
     /// The current time.
     fn now(&self) -> Timestamp;

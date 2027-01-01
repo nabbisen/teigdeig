@@ -5,31 +5,29 @@ use std::collections::BTreeMap;
 use std::rc::Rc;
 
 use serde_json::{Map, Value, json};
-use teigdeig_app::access::{self, TenantSession};
+use teigdeig_app::access::{self, OperatorSession, TenantSession};
 use teigdeig_app::authoring::{self, EntryDetail, NewEntry};
 use teigdeig_app::control::{self, NewTenant, ReservedHostnames};
 use teigdeig_app::error::AppError;
 use teigdeig_app::publishing::{self, PublicationRequest, RequestedPublication};
 use teigdeig_app::registry::{HostRecord, SiteRecord, TenantRecord};
 use teigdeig_app::tenant_data::PublicationRecord;
-use teigdeig_core::authz::{OperatorAccess, Role, authorize_operator};
+use teigdeig_core::authz::Role;
 use teigdeig_core::digest::Sha256;
 use teigdeig_core::hostname::Hostname;
 use teigdeig_core::id::{EntryId, PrincipalId, TenantId};
 use teigdeig_core::publication::{IdempotencyKey, PublicationState};
 use teigdeig_core::release::{Manifest, SitePointer, keys};
 use teigdeig_core::slug::Slug;
-use teigdeig_core::time::Timestamp;
 use teigdeig_delivery::{Answer, Body, Method, PublicRequest, answer};
 
 use crate::run;
 use crate::world::World;
 
-/// A world with an operator. A clone is another hand on the same world.
+/// A world and what is done on it. A clone is another hand on the same world.
 #[derive(Clone)]
 pub struct Stage {
     pub world: Rc<World>,
-    pub operator: OperatorAccess,
 }
 
 /// A tenant with its first site, its owner and a hostname: one parcel.
@@ -62,27 +60,26 @@ pub fn article_fields(title: &str) -> Map<String, Value> {
 impl Stage {
     pub fn new() -> Self {
         let world = Rc::new(World::new().expect("the migrations apply"));
-        let principal = PrincipalId::from_parts(Timestamp::EPOCH, 0);
-        let operator = authorize_operator(principal, Some(principal)).expect("the operator");
-        Self { world, operator }
+        Self { world }
+    }
+
+    /// The operator's session on this world.
+    pub fn operator(&self) -> OperatorSession<'_, World> {
+        let principal = self.world.operator.expect("the world names an operator");
+        access::open_operator(&*self.world, principal).expect("the operator")
     }
 
     pub fn principal(&self, name: &str) -> PrincipalId {
-        run(control::create_principal(
-            &*self.world,
-            &self.operator,
-            name,
-        ))
-        .expect("a principal")
-        .id
+        run(control::create_principal(&self.operator(), name))
+            .expect("a principal")
+            .id
     }
 
     /// Creates a tenant, with an owner and the hostname `www.{name}.example`.
     pub fn parcel(&self, name: &str) -> Parcel {
         let owner = self.principal(&format!("Owner of {name}"));
         let created = run(control::create_tenant(
-            &*self.world,
-            &self.operator,
+            &self.operator(),
             NewTenant {
                 slug: slug(name),
                 name: format!("The {name} bakery"),
@@ -92,8 +89,7 @@ impl Stage {
         .expect("a tenant");
         let host = Hostname::parse(&format!("www.{name}.example")).expect("a hostname");
         run(control::bind_hostname(
-            &*self.world,
-            &self.operator,
+            &self.operator(),
             &ReservedHostnames::default(),
             HostRecord {
                 hostname: host.clone(),

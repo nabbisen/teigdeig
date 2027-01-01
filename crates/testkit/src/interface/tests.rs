@@ -137,7 +137,7 @@ fn config(environment: &str, operator: &str) -> ApiConfig {
 impl Studio {
     fn new() -> Self {
         let stage = Stage::new();
-        let operator = stage.operator.principal().to_string();
+        let operator = stage.operator().principal().to_string();
         Self {
             config: config("development", &operator),
             stage,

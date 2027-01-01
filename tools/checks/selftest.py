@@ -228,13 +228,16 @@ class Proofs(Planted):
             "crates/core/Cargo.toml": '[package]\nname = "core"\n\n[lints]\nworkspace = true\n',
             "crates/core/src/authz.rs": "pub fn authorize() {}\npub fn authorize_operator() {}\n\n#[cfg(test)]\nmod tests;\n",
             "crates/core/src/authz/tests.rs": "fn proves() {\n    authorize();\n    authorize_operator();\n}\n",
-            "crates/app/src/access.rs": "use teigdeig_core::authz::authorize;\nfn open() {\n    authorize();\n}\n",
+            "crates/app/src/access.rs": (
+                "use teigdeig_core::authz::authorize;\nfn open() {\n    authorize();\n}\n"
+                "fn compare() {\n    authorize_operator();\n}\n"
+            ),
             "crates/app/src/authoring.rs": (
                 "/// Takes what [`authorize`] made.\n// authorize_operator, execute_text\nfn save() {}\n"
                 "#[cfg(test)]\nmod tests;\n"
             ),
             "crates/app/src/authoring/tests.rs": "fn saves() {\n    authorize();\n}\n",
-            "crates/api/src/sign_in.rs": "fn sign_in() {\n    authorize_operator();\n}\n",
+            "crates/api/src/sign_in.rs": "fn sign_in() {}\n",
             "crates/api/src/handlers.rs": "fn dispatch() {\n    let authorized = reauthorize();\n}\n",
             "crates/testkit/src/fixture.rs": "fn stage() {\n    authorize_operator();\n    authorize();\n}\n",
             "workers/adapters/src/database.rs": (
@@ -248,6 +251,7 @@ class Proofs(Planted):
             "crates/testkit/examples/registry_seal_handed_out.rs": "impl Ports for Borrowed<'_> {}\n",
             "crates/testkit/examples/tenant_data_seal_handed_out.rs": "impl Ports for Borrowed<'_> {}\n",
             "crates/testkit/examples/bucket_seal_handed_out.rs": "impl Ports for Borrowed<'_> {}\n",
+            "crates/testkit/examples/operator_seal_handed_out.rs": "impl Ports for Borrowed<'_> {}\n",
             "crates/testkit/src/sqlite.rs": "impl SqlExecutor for SqliteDatabase {}\n",
             "crates/testkit/src/bucket.rs": "impl teigdeig_app::ports::Bucket for MemoryBucket {}\n",
             "crates/testkit/src/contracts/tests.rs": "impl Bucket for BrokenBucket<'_> {}\n",
@@ -271,7 +275,11 @@ class Proofs(Planted):
         self.write({"crates/api/src/handlers.rs": "use teigdeig_core::authz::authorize as open;\nfn dispatch() {\n    open();\n}\n"})
         self.reports("crates/api/src/handlers.rs:1: `authorize` is named here")
 
-    def test_the_operator_is_proved_where_a_request_signs_in(self) -> None:
+    def test_the_sign_in_does_not_prove_the_operator_for_itself(self) -> None:
+        self.change("crates/api/src/sign_in.rs", "fn sign_in() {}", "fn sign_in() {\n    authorize_operator();\n}")
+        self.reports("crates/api/src/sign_in.rs:2: `authorize_operator` is named here; the proof of the operator")
+
+    def test_the_operator_is_proved_in_one_place(self) -> None:
         self.change("workers/studio/src/platform.rs", "fn registry() {}", "fn registry() {\n    authorize_operator();\n}")
         self.reports("workers/studio/src/platform.rs:2: `authorize_operator` is named here; the proof of the operator")
 

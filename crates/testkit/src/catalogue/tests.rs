@@ -107,8 +107,7 @@ fn one_journey_runs_every_statement() {
     run(control::overview(&owner)).unwrap();
     // The same binding again finds the hostname held, by the same site.
     run(control::bind_hostname(
-        world,
-        &stage.operator,
+        &stage.operator(),
         &ReservedHostnames::default(),
         HostRecord {
             hostname: parcel.host.clone(),

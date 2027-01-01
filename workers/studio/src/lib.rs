@@ -14,12 +14,13 @@
 
 mod platform;
 
-use teigdeig_api::config::names;
+use teigdeig_api::config::{self, names};
 use teigdeig_api::http::header;
 use teigdeig_api::{
     ApiConfig, ApiRequest, ApiResponse, ConfigError, ConfigValues, handle, misconfigured,
     unreadable,
 };
+use teigdeig_core::id::PrincipalId;
 use worker::{Context, Env, Request, Response, console_error, event};
 
 use platform::Platform;
@@ -28,29 +29,32 @@ fn variable(env: &Env, name: &str) -> Option<String> {
     env.var(name).ok().map(|value| value.to_string())
 }
 
-fn configuration(env: &Env) -> Result<ApiConfig, ConfigError> {
+/// The configuration of the interface, and the principal that is the operator,
+/// which the ports say.
+fn configuration(env: &Env) -> Result<(ApiConfig, Option<PrincipalId>), ConfigError> {
     let environment = variable(env, names::ENVIRONMENT);
     let studio_hosts = variable(env, names::STUDIO_HOSTS);
     let reserved_suffixes = variable(env, names::RESERVED_SUFFIXES);
     let development_key = variable(env, names::DEVELOPMENT_KEY);
     let operator = variable(env, names::OPERATOR);
-    ApiConfig::from_values(ConfigValues {
+    let values = ConfigValues {
         environment: environment.as_deref(),
         studio_hosts: studio_hosts.as_deref(),
         reserved_suffixes: reserved_suffixes.as_deref(),
         development_key: development_key.as_deref(),
         operator: operator.as_deref(),
-    })
+    };
+    Ok((ApiConfig::from_values(values)?, config::operator(&values)?))
 }
 
 /// Answers a request. Whatever goes wrong, the answer is one of the
 /// interface's own: nothing is left to the runtime to say.
 async fn answer(mut request: Request, env: &Env) -> ApiResponse {
-    let config = match configuration(env) {
-        Ok(config) => config,
+    let (config, operator) = match configuration(env) {
+        Ok(read) => read,
         Err(error) => return misconfigured(&error),
     };
-    let platform = match Platform::new(env) {
+    let platform = match Platform::new(env, operator) {
         Ok(platform) => platform,
         Err(error) => return misconfigured(&error),
     };

@@ -69,12 +69,7 @@ fn a_slug_that_is_taken_costs_nothing_and_names_its_tenant() {
     let stage = Stage::new();
     let owner = stage.principal("Ada");
     let other = stage.principal("Ben");
-    let first = run(control::create_tenant(
-        &*stage.world,
-        &stage.operator,
-        north(owner),
-    ))
-    .unwrap();
+    let first = run(control::create_tenant(&stage.operator(), north(owner))).unwrap();
     let before = (
         stage.world.registry.dump().unwrap(),
         stage.world.bucket.snapshot(),
@@ -83,11 +78,7 @@ fn a_slug_that_is_taken_costs_nothing_and_names_its_tenant() {
     // The request again — because its answer was lost, perhaps — is told
     // which tenant has the slug: the operator finds what was made.
     for owner in [owner, other] {
-        let again = run(control::create_tenant(
-            &*stage.world,
-            &stage.operator,
-            north(owner),
-        ));
+        let again = run(control::create_tenant(&stage.operator(), north(owner)));
         assert_eq!(
             again.unwrap_err(),
             AppError::Conflict(Conflict::TenantSlugTaken {
@@ -119,19 +110,10 @@ fn two_requests_for_one_slug_make_one_tenant() {
         .world
         .registry
         .before_next("batch:INSERT_OWNER", move || {
-            let created = run(control::create_tenant(
-                &*other.world,
-                &other.operator,
-                north(ben),
-            ))
-            .unwrap();
+            let created = run(control::create_tenant(&other.operator(), north(ben))).unwrap();
             made.set(Some(created.tenant.id));
         });
-    let refused = run(control::create_tenant(
-        &*stage.world,
-        &stage.operator,
-        north(ada),
-    ));
+    let refused = run(control::create_tenant(&stage.operator(), north(ada)));
     let winner = theirs.get().expect("the other request ran");
     assert_eq!(
         refused.unwrap_err(),
@@ -160,12 +142,7 @@ fn a_tenant_that_stops_anywhere_is_there_completely_or_not_at_all() {
     let clean = Stage::new();
     let owner = clean.principal("Ada");
     clean.world.faults.take_log();
-    run(control::create_tenant(
-        &*clean.world,
-        &clean.operator,
-        north(owner),
-    ))
-    .unwrap();
+    run(control::create_tenant(&clean.operator(), north(owner))).unwrap();
     let calls = clean.world.faults.take_log();
     assert!(calls.len() >= 4, "{calls:?}");
     let complete = (
@@ -181,11 +158,7 @@ fn a_tenant_that_stops_anywhere_is_there_completely_or_not_at_all() {
             let empty = stage.world.registry.dump().unwrap().len();
 
             stage.world.faults.arm(at, mode);
-            let stopped = run(control::create_tenant(
-                &*stage.world,
-                &stage.operator,
-                north(owner),
-            ));
+            let stopped = run(control::create_tenant(&stage.operator(), north(owner)));
             assert!(stage.world.faults.disarm(), "{context}: not reached");
             assert!(
                 matches!(stopped, Err(AppError::Unavailable(_))),
@@ -198,11 +171,7 @@ fn a_tenant_that_stops_anywhere_is_there_completely_or_not_at_all() {
             every_site_has_its_pointer(&stage);
 
             // The request again makes the tenant, or finds it made.
-            let tenant = match run(control::create_tenant(
-                &*stage.world,
-                &stage.operator,
-                north(owner),
-            )) {
+            let tenant = match run(control::create_tenant(&stage.operator(), north(owner))) {
                 Ok(created) => {
                     assert_eq!(rows, empty, "{context}");
                     created.tenant.id
@@ -251,8 +220,7 @@ fn a_binding_that_stops_anywhere_is_finished_by_the_same_request() {
     };
     let bind = |stage: &Stage, binding: &HostRecord| {
         run(control::bind_hostname(
-            &*stage.world,
-            &stage.operator,
+            &stage.operator(),
             &ReservedHostnames::default(),
             binding.clone(),
         ))
@@ -346,8 +314,7 @@ fn a_copy_of_a_binding_that_the_registry_does_not_hold_stops_the_binding() {
     );
 
     let refused = run(control::bind_hostname(
-        &*stage.world,
-        &stage.operator,
+        &stage.operator(),
         &ReservedHostnames::default(),
         HostRecord {
             hostname: host,

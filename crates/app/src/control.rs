@@ -5,14 +5,14 @@
 //! intermediate state is safe and every step can be repeated (decision
 //! record 0009). The order is stated where it matters.
 
-use teigdeig_core::authz::{Membership, OperatorAccess, Permission, Role, TenantState};
+use teigdeig_core::authz::{Membership, Permission, Role, TenantState};
 use teigdeig_core::hostname::Hostname;
 use teigdeig_core::id::{PrincipalId, ReleaseId, SiteId, TenantId};
 use teigdeig_core::release::{HostBinding, SitePointer, keys};
 use teigdeig_core::slug::Slug;
 use teigdeig_core::text;
 
-use crate::access::TenantSession;
+use crate::access::{OperatorSession, TenantSession};
 use crate::error::{AppError, Conflict};
 use crate::list::Listed;
 use crate::ports::{Bucket, Created, NewObject, Placement, Ports};
@@ -67,10 +67,10 @@ impl ReservedHostnames {
 
 /// Records a new principal.
 pub async fn create_principal<P: Ports>(
-    ports: &P,
-    _operator: &OperatorAccess,
+    operator: &OperatorSession<'_, P>,
     display_name: &str,
 ) -> Result<PrincipalRecord, AppError> {
+    let ports = operator.ports();
     let now = ports.now();
     let principal = PrincipalRecord {
         id: PrincipalId::from_parts(now, ports.random()),
@@ -134,10 +134,10 @@ pub struct CreatedTenant {
 /// when two requests for the same slug pass the lookup at the same moment.
 /// Such a pointer is under identifiers that are never made again.
 pub async fn create_tenant<P: Ports>(
-    ports: &P,
-    _operator: &OperatorAccess,
+    operator: &OperatorSession<'_, P>,
     new: NewTenant,
 ) -> Result<CreatedTenant, AppError> {
+    let ports = operator.ports();
     let tenant_name = name("name", &new.name)?;
     if registry::principal(ports.registry().open(), new.owner)
         .await?
@@ -341,11 +341,11 @@ pub async fn members<P: Ports>(
 /// steps, the hostname is held and not served; calling it again with the
 /// same hostname and the same site writes the copy.
 pub async fn bind_hostname<P: Ports>(
-    ports: &P,
-    _operator: &OperatorAccess,
+    operator: &OperatorSession<'_, P>,
     reserved: &ReservedHostnames,
     binding: HostRecord,
 ) -> Result<HostRecord, AppError> {
+    let ports = operator.ports();
     if reserved.contains(&binding.hostname) {
         return Err(AppError::invalid(
             "hostname",

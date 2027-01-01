@@ -8,12 +8,13 @@
 //! what protects the data.
 
 use serde_json::Value;
+use teigdeig_app::access::OperatorSession;
 use teigdeig_app::error::AppError;
 use teigdeig_app::ports::Ports;
 use teigdeig_app::publishing::{PublicationRequest, RequestedPublication};
 use teigdeig_app::registry::HostRecord;
 use teigdeig_app::{access, authoring, control, publishing};
-use teigdeig_core::authz::{OperatorAccess, Role};
+use teigdeig_core::authz::Role;
 use teigdeig_core::hostname::Hostname;
 use teigdeig_core::id::{ReleaseId, TenantId};
 use teigdeig_core::publication::{IdempotencyKey, PublicationKind, PublicationState};
@@ -44,7 +45,9 @@ fn created(value: &Value, location: Option<String>) -> Answer {
     })
 }
 
-fn operator(caller: &Caller) -> Result<&OperatorAccess, Problem> {
+fn operator<'c, 'p, P: ?Sized>(
+    caller: &'c Caller<'p, P>,
+) -> Result<&'c OperatorSession<'p, P>, Problem> {
     caller
         .operator
         .as_ref()
@@ -139,7 +142,7 @@ fn requested(tenant: TenantId, requested: &RequestedPublication) -> Answer {
 pub(crate) async fn dispatch<P, B>(
     ports: &P,
     config: &ApiConfig,
-    caller: &Caller,
+    caller: &Caller<'_, P>,
     route: &Route,
     method: Method,
     request: &ApiRequest<'_>,
@@ -197,7 +200,7 @@ where
         // ------------------------------------------------ the operator's
         (Route::Principals, Method::Post, Some(operator), None) => {
             let display_name = body::members(&sent, |sent| sent.text("display_name"))?;
-            let principal = control::create_principal(ports, operator, &display_name).await?;
+            let principal = control::create_principal(operator, &display_name).await?;
             created(&view::principal(&principal), None)
         }
         (Route::Tenants, Method::Post, Some(operator), None) => {
@@ -211,7 +214,7 @@ where
                     owner: owner?,
                 })
             })?;
-            let tenant = control::create_tenant(ports, operator, new).await?;
+            let tenant = control::create_tenant(operator, new).await?;
             created(
                 &view::created_tenant(&tenant),
                 Some(format!("/v0/tenants/{}", tenant.tenant.id)),
@@ -228,7 +231,7 @@ where
                     site: site?,
                 })
             })?;
-            let bound = control::bind_hostname(ports, operator, &config.reserved, binding).await?;
+            let bound = control::bind_hostname(operator, &config.reserved, binding).await?;
             ok(&view::binding(&bound))
         }
 

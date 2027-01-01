@@ -108,7 +108,7 @@ fn a_member_of_one_tenant_has_no_session_for_another() {
     // An operator is no member of any tenant.
     assert_eq!(
         stage
-            .try_session(stage.operator.principal(), north.tenant.id)
+            .try_session(stage.operator().principal(), north.tenant.id)
             .unwrap_err(),
         NOT_FOUND
     );
@@ -310,7 +310,6 @@ fn everything_in_the_bucket_lies_under_a_tenant_or_is_a_binding() {
 fn a_hostname_serves_the_site_that_it_is_bound_to_and_no_other() {
     let stage = Stage::new();
     let (north, south) = two_parcels(&stage);
-    let world = &*stage.world;
     work(&stage, &south, "one");
 
     // What only the south has is not on the north's hostname.
@@ -324,8 +323,7 @@ fn a_hostname_serves_the_site_that_it_is_bound_to_and_no_other() {
 
     // A hostname that is held cannot be bound to the site of another.
     let taken = run(control::bind_hostname(
-        world,
-        &stage.operator,
+        &stage.operator(),
         &ReservedHostnames::default(),
         HostRecord {
             hostname: north.host.clone(),
@@ -348,8 +346,7 @@ fn a_hostname_serves_the_site_that_it_is_bound_to_and_no_other() {
     // A site is named by its tenant and its identifier together.
     let fresh = Hostname::parse("fresh.example").unwrap();
     let crossed = run(control::bind_hostname(
-        world,
-        &stage.operator,
+        &stage.operator(),
         &ReservedHostnames::default(),
         HostRecord {
             hostname: fresh.clone(),
@@ -379,8 +376,7 @@ fn a_reserved_hostname_cannot_be_bound() {
         "a.b.sites.teigdeig.example",
     ] {
         let refused = run(control::bind_hostname(
-            &*stage.world,
-            &stage.operator,
+            &stage.operator(),
             &reserved,
             HostRecord {
                 hostname: Hostname::parse(name).unwrap(),
@@ -396,8 +392,7 @@ fn a_reserved_hostname_cannot_be_bound() {
     }
     // A name that only looks alike is free.
     run(control::bind_hostname(
-        &*stage.world,
-        &stage.operator,
+        &stage.operator(),
         &reserved,
         HostRecord {
             hostname: Hostname::parse("notsites.teigdeig.example").unwrap(),
