@@ -41,6 +41,13 @@ and rules. The version of the trunk is `0.2.0-dev`: not a release.
   is a file of the test kit that names its error; the gate fails when
   the compiler takes it, or refuses it for another reason or on another
   line.
+- The stores come out of the ports sealed: only the use cases open one,
+  and ports cannot hand out the seal of others. The key that the ports
+  were handed with every call is gone. The `policy` gate also refuses
+  `test` or `cfg` imported under another name, and `cfg!(test)`, in
+  product code.
+- The tool of the `e2e` gate reads an answer that comes before it has
+  sent the whole body. The gate had failed once for that reason.
 
 **In the documentation**
 
@@ -74,9 +81,10 @@ and rules. The version of the trunk is `0.2.0-dev`: not a release.
   it. No request reached another tenant's data or anything unpublished.
   Claims that are held by less than the documents said are listed in
   RFC 003, *The foundation, corrected*. The owner accepted it and
-  authorized its milestone to come first; nothing of it is built yet.
-  How a proof of access will be kept shut is decision record 0020.
-  Until it is built, the design pages say where they said too much: about the proofs
+  authorized its milestone to come first; it is built in part.
+  How a proof of access is kept shut is decision record 0020, of
+  which the sealed stores are built and the sessions are not.
+  Until all of it is built, the design pages say where they said too much: about the proofs
   of access, about the examples that must not compile and the self-test
   of the `policy` gate, about what the bucket's keys contain, and about
   a damaged or lost pointer, which nothing repairs yet.

@@ -7,9 +7,11 @@ Decided with
 which the owner accepted on 2026-12-31. It changes
 [0010](0010-authorization.md) and
 [0013](0013-crates-and-their-direction.md) in how a proof of access and a
-port are kept shut. **It is decided and not built yet**: until units
-003-04 and 003-05 of that RFC are done, the code is as 0010 and 0013
-describe it, with the gap that is described here.
+port are kept shut. **It is built in part.** Rule 2 is built (unit
+003-04): the stores come out of the ports sealed, and no key exists.
+Rules 3 to 5 are not built yet: until unit 003-05 of that RFC is done,
+a session and the operator's proof are as 0010 describes them, with
+the gap that is described here.
 
 ## Context
 
@@ -80,6 +82,12 @@ outside the module:
 
 The model had none of the real crates' use cases. Whether every one of
 them can take a session and nothing else is shown by building it.
+
+Unit 003-04 built rule 2 in the real crates. The compiler refused the
+first two attempts with the codes of the model, for each of the three
+stores, and the review's further attempts on the seal — to make one
+from its parts, to take it apart, to read its field, to seal a seal
+again, to convert it — each with an error of its own.
 
 ## Alternatives
 

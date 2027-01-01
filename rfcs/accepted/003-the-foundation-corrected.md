@@ -224,6 +224,14 @@ are trusted, and what holds each:
    `mod tests`, with or without a body, must stand under `#[cfg(test)]`,
    and a file is exempt only if it is reached through such a module, or
    lies in a crate that the check of the layers lists as made for tests.
+   In a file that is not exempt, the word `test` stands over the
+   declaration of such a module and nowhere else: code of the product
+   does not ask whether it is under test, in any form. (Added by the
+   review of unit 003-04. Until then the check had lists of forms —
+   the attribute of a test, a `cfg` that names `test`, `cfg!`, an
+   import under another name — and each review found forms that were
+   on none: last a `cfg` that `cfg_attr` hands over, and
+   `cfg_select!`. Built in unit 003-05.)
 3. **A binding is named where it is listed, as often as it is listed.**
    A name is counted where it stands as a method or at the end of a
    path — after a point or after `::` — because as a bare word it is

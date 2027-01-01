@@ -14,8 +14,8 @@ that would have found it.
 | [003-01](./01-a-check-for-each-claim.md) | A check for each claim that had none | Approved, with follow-ups, on 2026-12-31: all nine claims are true, and each has its check. The follow-ups are a step of unit 003-02 and a step of unit 003-06 |
 | [003-02](./02-the-policy-gate.md) | The `policy` gate guards what it says | Approved, with follow-ups, on 2026-12-31: the six defects of the reading fail the gate, and the three scripts find nothing unnoticed. The review found two ways past that are older or wider than the unit; they are the first steps of unit 003-03 |
 | [003-03](./03-examples-that-must-not-compile.md) | An example that must not compile names its error | Approved, with follow-ups, on 2026-12-31: the three examples are refused with the errors that they name, and what the review of 003-02 found is closed. The follow-ups are the first two steps of unit 003-04 |
-| [003-04](./04-sealed-stores.md) | The stores come out of the ports sealed | Ready |
-| [003-05](./05-sessions-carry-their-ports.md) | A session carries its ports | Not started |
+| [003-04](./04-sealed-stores.md) | The stores come out of the ports sealed | Approved, with follow-ups, on 2027-01-01: no key exists, the six examples are refused with the codes of the RFC's table, and nine further attempts of the review on the seal were refused. The review found two more ways for product code to know that it is under test; the rule is turned round in the first step of unit 003-05 |
+| [003-05](./05-sessions-carry-their-ports.md) | A session carries its ports | Ready |
 | [003-06](./06-work-that-does-not-grow.md) | The work of a statement does not grow | Not started |
 | [003-07](./07-pointer-answers-and-the-key.md) | A pointer that cannot be read; two answers; the development key | Not started |
 
