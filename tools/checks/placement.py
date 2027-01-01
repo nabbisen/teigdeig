@@ -9,10 +9,12 @@ comes into a build.
   and contains none.
 * What is exempt as a test is compiled for tests only: every `mod tests`,
   with or without a body, stands under `#[cfg(test)]`, and a file is one of
-  tests only if it is reached through such a module. In a file of product
-  code, `cfg` names `test` in that one place only, also not as `cfg!`, and
-  neither `test` nor `cfg` is imported under another name, under which it
-  would not be seen. (`cfg_attr(test, …)` may hand over anything else.)
+  tests only if it is reached through such a module.
+* Code of the product does not ask whether it is under test, in any form:
+  in a file of product code the word `test` stands over the declaration of
+  a module, as `#[cfg(test)] mod name;`, and nowhere else. It is the word
+  that is refused and not the forms that use it, of which there is no list
+  that is complete.
 * The checks that read Rust read every `.rs` file of the tree, so code comes
   into a build in no way that such a search does not see: no attribute that
   sets a `path`, no `path` of a target in a manifest, no `include!`, no
@@ -36,30 +38,12 @@ from typing import NamedTuple
 from .common import ROOT, Alternative, either, relative, walk
 from .rust import Code
 
-# The attribute of a test: bare, at the end of a path, or handed over by
-# `cfg_attr`.
-TEST_ATTRIBUTES = (
-    Alternative(r" # \[ test(?= )", "#[test]\nfn it_works() {}"),
-    Alternative(r" # \[ (?::: )?(?:\w+ :: )+test(?= )", "#[tokio::test]\nasync fn it_works() {}"),
-    Alternative(
-        r" # \[ cfg_attr \( [^\]]*?, (?::: )?(?:\w+ :: )*test(?= )", "#[cfg_attr(all(), test)]\nfn it_works() {}"
-    ),
-)
-# A `cfg` that names `test`, outside or inside what it stands over, also when
-# `cfg_attr` hands it over. Its one place is over a module that is declared.
-TEST_ONLY = (
-    Alternative(r" # (?:! )?\[ (?:[^\]]*? )??cfg \( (?:[^\]]*? )??test(?= )", "#[cfg(test)]\npub fn helper() {}"),
-)
+# The word with which code asks whether it is under test: in the attribute of
+# a test, in a `cfg`, in `cfg!` and `cfg_select!`, in an import under another
+# name.
+TEST_WORD = (Alternative(r" test(?= )", "#[test]\nfn it_works() {}"),)
+# Its one place in a file of product code.
 DECLARED = re.compile(r" # \[ cfg \( test \) \] (?:pub (?:\( [^)]*\) )?)?mod \w+ ;")
-# `cfg!`, which asks in code what the attribute asks of code: refused where
-# what stands in its brackets names `test`.
-CFG_MACRO = (Alternative(r" cfg ! (?=[(\[{])", "pub fn f() -> bool {\n    cfg!(test)\n}"),)
-BRACKETS = {"(": 1, "[": 1, "{": 1, ")": -1, "]": -1, "}": -1}
-# The attribute of a test, or `cfg!`, imported under another name.
-RENAMED = (
-    Alternative(r" use (?:[^;]*? )??test as(?= )", "use core::prelude::v1::test as check;"),
-    Alternative(r" use (?:[^;]*? )??cfg as(?= )", "use core::cfg as only;"),
-)
 
 # `#[cfg(test)]` over a module: nothing stands between them but what says
 # who sees it.
@@ -134,15 +118,13 @@ def modules_of_tests(code: Code) -> list[tuple[int, bool]]:
     ]
 
 
-def bracketed(text: str, at: int) -> str:
-    """The words of the group that the bracket at `at` opens, up to the one
-    that closes it."""
-    depth = 0
-    for word in re.compile(r"\S+").finditer(text, at):
-        depth += BRACKETS.get(word[0], 0)
-        if not depth:
-            break
-    return text[at : word.end() + 1]
+def asks_for_test(code: Code, word: tuple[Alternative, ...]) -> list[int]:
+    """The lines of a file of product code where the word `test` stands
+    anywhere but over the declaration of a module."""
+    declared = {match.start() + match[0].index(" test ") for match in DECLARED.finditer(code.text)}
+    return sorted(
+        {code.line(match.start() + 1) for match in re.finditer(either(word), code.text) if match.start() not in declared}
+    )
 
 
 def is_test_file(root: Path, name: str) -> bool:
@@ -164,13 +146,10 @@ def is_test_file(root: Path, name: str) -> bool:
 
 def problems(
     root: Path = ROOT,
-    attributes: tuple[Alternative, ...] = TEST_ATTRIBUTES,
     code_forms: tuple[Refused, ...] = BRINGS_IN_CODE,
     text_forms: tuple[Alternative, ...] = BRINGS_IN_TEXT,
-    test_only: tuple[Alternative, ...] = TEST_ONLY,
+    test_word: tuple[Alternative, ...] = TEST_WORD,
     macro_forms: tuple[Alternative, ...] = DEFINES_MACRO,
-    cfg_macro: tuple[Alternative, ...] = CFG_MACRO,
-    renamed: tuple[Alternative, ...] = RENAMED,
 ) -> list[str]:
     found: list[str] = []
     files, links = walk(root)
@@ -218,23 +197,10 @@ def problems(
         if path.name == "tests.rs" and not path.parent.with_suffix(".rs").is_file():
             found.append(f"{name}: there is no {relative(path.parent.with_suffix('.rs'), root)} that it tests")
         if not test_file:
-            for number in sorted(set(code.found(either(attributes)))):
-                found.append(f"{name}:{number}: a test in a file of product code; it belongs in tests.rs")
-            for match in re.finditer(either(test_only), code.text):
-                if not DECLARED.match(code.text, match.start()):
-                    found.append(
-                        f"{name}:{code.line(match.start() + 1)}: `#[cfg(test)]` is for declaring a module of tests "
-                        "(`mod tests;`), not for code in this file, and no other `cfg` of it names `test`"
-                    )
-            for match in re.finditer(either(cfg_macro), code.text):
-                if " test " in bracketed(code.text, match.end()):
-                    found.append(
-                        f"{name}:{code.line(match.start() + 1)}: `cfg!` names `test` here; code of the product "
-                        "does not ask whether it is under test"
-                    )
-            for number in code.found(either(renamed)):
+            for number in asks_for_test(code, test_word):
                 found.append(
-                    f"{name}:{number}: a test attribute, or `cfg!`, is imported under another name here, under "
-                    "which it would not be seen"
+                    f"{name}:{number}: `test` stands here; code of the product does not ask whether it is under "
+                    "test: its one place is over the declaration of a module (`#[cfg(test)] mod tests;`), and a "
+                    "test belongs in tests.rs"
                 )
     return found

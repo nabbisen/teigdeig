@@ -710,106 +710,85 @@ class Placement(Planted):
 
     def test_a_test_in_product_code_is_refused(self) -> None:
         self.write({"crates/core/src/lib.rs": "pub mod slug;\n\n#[test]\nfn it_works() {}\n"})
-        self.reports("crates/core/src/lib.rs:3: a test in a file of product code")
+        self.reports("crates/core/src/lib.rs:3: `test` stands here")
 
     def test_an_asynchronous_test_in_a_worker_is_refused(self) -> None:
         self.write({"workers/studio/src/lib.rs": "#[tokio::test]\nasync fn it_works() {}\n"})
-        self.reports("workers/studio/src/lib.rs:1: a test in a file of product code")
+        self.reports("workers/studio/src/lib.rs:1: `test` stands here")
 
     def test_a_module_of_tests_inside_product_code_is_refused(self) -> None:
         self.write({"crates/core/src/slug.rs": "#[cfg(test)]\nmod tests {\n    #[test]\n    fn it_parses() {}\n}\n"})
-        self.reports(
-            "crates/core/src/slug.rs:1: `#[cfg(test)]` is for declaring a module of tests",
-            "crates/core/src/slug.rs:3: a test in a file of product code",
-        )
+        self.reports("crates/core/src/slug.rs:1: `test` stands here", "crates/core/src/slug.rs:3: `test` stands here")
 
     def test_code_that_exists_for_tests_only_is_refused(self) -> None:
         self.write({"crates/core/src/slug.rs": "#[cfg(test)]\npub fn helper() {}\n\n#[cfg(test)]\nmod tests;\n"})
-        self.reports("crates/core/src/slug.rs:1: `#[cfg(test)]` is for declaring a module of tests")
+        self.reports("crates/core/src/slug.rs:1: `test` stands here")
 
-    def test_a_test_attribute_is_found_however_it_is_written(self) -> None:
-        # rustc 1.101.0 takes each of these for the attribute of a test.
-        for written in (
-            "#[ test ]\nfn it() {}",
-            "#[/* a */ test]\nfn it() {}",
-            "#[::core::prelude::v1::test]\nfn it() {}",
-            "#[core::prelude::v1::test]\nfn it() {}",
-            "#[cfg_attr(all(), test)]\nfn it() {}",
-            "#[cfg_attr(all(), ::core::prelude::v1::test)]\nfn it() {}",
-            "#[cfg_attr(all(), allow(unused), test)]\nfn it() {}",
+    def test_code_of_the_product_does_not_ask_whether_it_is_under_test(self) -> None:
+        # Each with the line on which the word stands. rustc 1.101.0 takes
+        # every one of them.
+        for written, line in (
+            # The attribute of a test.
+            ("#[ test ]\nfn it() {}", 1),
+            ("#[/* a */ test]\nfn it() {}", 1),
+            ("#[::core::prelude::v1::test]\nfn it() {}", 1),
+            ("#[tokio::test]\nasync fn it() {}", 1),
+            ("#[cfg_attr(all(), test)]\nfn it() {}", 1),
+            ("#[cfg_attr(all(), ::core::prelude::v1::test)]\nfn it() {}", 1),
+            ("#[cfg_attr(all(), allow(unused), test)]\nfn it() {}", 1),
+            # A `cfg`, over anything but the declaration of a module.
+            ("#[cfg(test)] pub fn helper() {}", 1),
+            ("#[cfg(all(test, unix))]\npub fn helper() {}", 1),
+            ("#[cfg(all(unix, any(test)))]\nmod fixtures;", 1),
+            ("#[cfg(not(test))]\npub fn helper() {}", 1),
+            ("#[cfg_attr(all(), cfg(test))]\npub fn helper() {}", 1),
+            ("#![cfg(test)]", 1),
+            ("#[cfg(test)]\nmod fixtures {}", 1),
+            ("#[cfg(test)]\n#[allow(unused)]\nmod fixtures;", 1),
+            # A `cfg` that `cfg_attr` hands over, and anything else that it does.
+            ("#[cfg_attr(test, cfg(false))]\npub fn helper() {}", 1),
+            ("#[cfg_attr(not(test), cfg(false))]\npub fn helper() {}", 1),
+            ("#[cfg_attr(all(), cfg_attr(test, cfg(false)))]\npub fn helper() {}", 1),
+            ("#[cfg_attr(test, derive(Default))]\npub struct S;", 1),
+            # In code.
+            ("fn f() -> bool { cfg!(test) }", 1),
+            ("fn f() -> bool { cfg![test] }", 1),
+            ("fn f() -> bool { cfg!{test} }", 1),
+            ("fn f() -> bool { cfg!(any(not(unix), all(test, unix))) }", 1),
+            ("fn f() -> bool { ::core::cfg!(test) }", 1),
+            ("cfg_select! {\n    test => {}\n    _ => {}\n}", 2),
+            ("core::cfg_select! {\n    test => {}\n    _ => {}\n}", 2),
+            # Under another name.
+            ("use core::prelude::v1::test as check;\n#[check]\nfn it() {}", 1),
+            ("use core::prelude::v1::{assert as _, test as check};\n#[check]\nfn it() {}", 1),
+            ("pub mod a { pub use core::prelude::v1::test as check; }\n#[a::check]\nfn it() {}", 1),
+            ("use core::cfg as only;\nfn f() -> bool { only!(test) }", 2),
+            ("use core::prelude::v1 as p;\n#[p::test]\nfn it() {}", 2),
+            # As a name: the word is refused, not what it is used for.
+            ("pub fn test() {}", 1),
+            ("pub fn f(r#test: u8) {}", 1),
         ):
             with self.subTest(written=written):
                 self.write({"crates/core/src/planted.rs": written + "\n"})
-                self.reports("crates/core/src/planted.rs:1: a test in a file of product code")
+                self.reports(f"crates/core/src/planted.rs:{line}: `test` stands here")
 
-    def test_cfg_names_test_over_the_declaration_of_a_module_only(self) -> None:
-        for written in (
-            "#[cfg(test)] pub fn helper() {}",
-            "#[cfg(all(test, unix))]\npub fn helper() {}",
-            "#[cfg(all(unix, any(test)))]\nmod fixtures;",
-            "#[cfg(not(test))]\npub fn helper() {}",
-            "#[cfg_attr(all(), cfg(test))]\npub fn helper() {}",
-            "#![cfg(test)]",
-            "#[cfg(test)]\nmod fixtures {}",
-            "#[cfg(test)]\n#[allow(unused)]\nmod fixtures;",
-        ):
-            with self.subTest(written=written):
-                self.write({"crates/core/src/planted.rs": written + "\n"})
-                self.reports("crates/core/src/planted.rs:1: `#[cfg(test)]` is for declaring a module of tests")
-
-    def test_cfg_in_code_does_not_name_test(self) -> None:
-        for written in (
-            "fn f() -> bool { cfg!(test) }",
-            "fn f() -> bool { cfg![test] }",
-            "fn f() -> bool { cfg!{test} }",
-            "fn f() -> bool { cfg!(any(not(unix), all(test, unix))) }",
-            "fn f() -> bool { ::core::cfg!(test) }",
-        ):
-            with self.subTest(written=written):
-                self.write({"crates/core/src/planted.rs": written + "\n"})
-                self.reports("crates/core/src/planted.rs:1: `cfg!` names `test` here")
-
-    def test_a_test_or_cfg_is_not_imported_under_another_name(self) -> None:
-        # rustc 1.101.0 registers the function of each of the first three as
-        # a test, and takes the fourth.
-        for written in (
-            "use core::prelude::v1::test as check;\n#[check]\nfn it() {}",
-            "use core::prelude::v1::{assert as _, test as check};\n#[check]\nfn it() {}",
-            "pub mod a { pub use core::prelude::v1::test as check; }\n#[a::check]\nfn it() {}",
-            "use core::cfg as only;\nfn f() -> bool { only!(test) }",
-        ):
-            with self.subTest(written=written):
-                self.write({"crates/core/src/planted.rs": written + "\n"})
-                self.reports("crates/core/src/planted.rs:1: a test attribute, or `cfg!`, is imported under another")
-
-    def test_what_is_near_these_is_left_alone(self) -> None:
+    def test_what_is_not_the_word_is_left_alone(self) -> None:
         self.write(
             {
                 "crates/core/src/planted.rs": (
-                    'fn a(test: u8) -> bool { cfg!(feature = "test") && cfg!(unix) && test as u16 > 0 }\n'
-                    "fn b(test: bool) { f(cfg!(unix), test); g(cfg!(windows) || test) }\n"
-                    "fn c(test: bool) { f(cfg![unix], test); g(cfg! {windows} || test) }\n"
-                    "use crate::helpers::test;\nuse crate::test_support as support;\n"
-                    "#[cfg_attr(test, derive(Default))]\npub struct S;\n"
+                    '#[cfg(feature = "test")]\npub const A: &str = "#[cfg(test)] test";\n'
+                    'pub const B: &str = r#"cfg!(test)"#;\n'
+                    "// cfg!(test)\n/* #[test] /* test */ test */\n/// A test.\n"
+                    "pub fn test_support(tests: u8, attest: u8) -> u8 {\n    tests + attest\n}\n"
+                    "#[cfg_attr(all(), allow(unused))]\npub fn c() {}\n"
+                    "#[cfg(test)]\nmod fixtures;\n"
+                    "#[cfg(test)]\npub(in crate::slug) mod more_fixtures;\n"
                 ),
-                # A file of tests may.
+                # A file of tests may say it however it likes.
                 "crates/core/src/slug/tests.rs": (
                     "use core::prelude::v1::test as check;\n#[check]\nfn it() { assert!(cfg!(test)) }\n"
+                    "#[cfg_attr(test, allow(unused))]\nfn test() {}\n"
                 ),
-            }
-        )
-        self.reports()
-
-    def test_what_only_looks_like_a_test_is_left_alone(self) -> None:
-        self.write(
-            {
-                "crates/core/src/planted.rs": (
-                    '#[cfg(feature = "test")]\npub fn a() {}\n'
-                    "#[cfg(unix)]\npub fn test() {}\n"
-                    "#[rustfmt::skip]\npub fn b(test: [u8; 1]) {}\n"
-                    "#[cfg_attr(all(), allow(unused))]\npub fn c() { test(); }\n"
-                    "#[cfg(test)]\npub(in crate::slug) mod fixtures;\n"
-                )
             }
         )
         self.reports()
@@ -852,14 +831,14 @@ class Placement(Planted):
         self.reports(
             "crates/core/src/id/tests.rs: there is no crates/core/src/id.rs that it tests",
             # No module declares it for tests, so it is not one of tests.
-            "crates/core/src/id/tests.rs:1: a test in a file of product code",
+            "crates/core/src/id/tests.rs:1: `test` stands here",
         )
 
     def test_a_working_copy_inside_a_folder_named_tests_is_still_checked(self) -> None:
         inside = self.root / "tests" / "copy"
         (inside / "crates/core/src").mkdir(parents=True)
         (inside / "crates/core/src/lib.rs").write_text("#[test]\nfn it_works() {}\n", encoding="utf-8")
-        Planted.reports(self, placement.problems(inside), "crates/core/src/lib.rs:1: a test in a file of product code")
+        Planted.reports(self, placement.problems(inside), "crates/core/src/lib.rs:1: `test` stands here")
 
 
     # --------------------------------------------- what is compiled for tests
@@ -876,8 +855,8 @@ class Placement(Planted):
                 self.write({"crates/core/src/planted.rs": written + "\n"})
                 last = len(written.split("\n"))
                 # A `cfg` that names `test` beside something else is also not
-                # the one form in which `test` may be named.
-                also = ["crates/core/src/planted.rs:1: `#[cfg(test)]` is for declaring"] if "any(" in written else []
+                # the one form in which the word may stand.
+                also = ["crates/core/src/planted.rs:1: `test` stands here"] if "any(" in written else []
                 self.reports(f"crates/core/src/planted.rs:{last}: `mod tests` without `#[cfg(test)]` over it", *also)
 
     def test_who_sees_a_module_of_tests_does_not_matter(self) -> None:
@@ -894,13 +873,13 @@ class Placement(Planted):
         self.change("crates/core/src/slug.rs", "#[cfg(test)]\nmod tests;", "pub mod tests;")
         self.reports(
             "crates/core/src/slug.rs:3: `mod tests` without `#[cfg(test)]` over it",
-            "crates/core/src/slug/tests.rs:1: a test in a file of product code",
-            "crates/core/src/slug/tests/long.rs:1: a test in a file of product code",
+            "crates/core/src/slug/tests.rs:1: `test` stands here",
+            "crates/core/src/slug/tests/long.rs:1: `test` stands here",
         )
 
     def test_a_folder_of_tests_that_no_module_declares_holds_product_code(self) -> None:
         self.write({"crates/core/tests/outside.rs": "#[test]\nfn it_works() {}\n"})
-        self.reports("crates/core/tests/outside.rs:1: a test in a file of product code")
+        self.reports("crates/core/tests/outside.rs:1: `test` stands here")
 
     # ------------------------------------------------- how code comes in
 
@@ -1763,9 +1742,9 @@ class Alternatives(Planted):
                 patterns = lambda left: (*content.PATTERNS[:at], (what, left), *content.PATTERNS[at + 1 :])
                 self.each(forms, lambda left: self.scanned(patterns=patterns(left)), "docs/planted.md")
 
-    def test_attributes_of_tests(self) -> None:
-        run = lambda forms: placement.problems(self.root, attributes=forms)
-        self.each(placement.TEST_ATTRIBUTES, run, "crates/core/src/planted.rs")
+    def test_the_word_that_asks_for_tests(self) -> None:
+        run = lambda forms: placement.problems(self.root, test_word=forms)
+        self.each(placement.TEST_WORD, run, "crates/core/src/planted.rs")
 
     def test_ways_of_bringing_in_code(self) -> None:
         for at, refused in enumerate(placement.BRINGS_IN_CODE):
@@ -1780,18 +1759,6 @@ class Alternatives(Planted):
     def test_ways_of_bringing_in_text(self) -> None:
         run = lambda forms: placement.problems(self.root, text_forms=forms)
         self.each(placement.BRINGS_IN_TEXT, run, "crates/core/src/planted.rs")
-
-    def test_cfg_that_names_tests(self) -> None:
-        run = lambda forms: placement.problems(self.root, test_only=forms)
-        self.each(placement.TEST_ONLY, run, "crates/core/src/planted.rs")
-
-    def test_cfg_in_code(self) -> None:
-        run = lambda forms: placement.problems(self.root, cfg_macro=forms)
-        self.each(placement.CFG_MACRO, run, "crates/core/src/planted.rs")
-
-    def test_names_under_which_a_test_is_hidden(self) -> None:
-        run = lambda forms: placement.problems(self.root, renamed=forms)
-        self.each(placement.RENAMED, run, "crates/core/src/planted.rs")
 
     def test_ways_of_defining_a_macro(self) -> None:
         run = lambda forms: placement.problems(self.root, macro_forms=forms)
@@ -1826,11 +1793,8 @@ class Alternatives(Planted):
             (
                 len(content.FORBIDDEN_NAMES),
                 [(what, len(forms)) for what, forms in content.PATTERNS],
-                len(placement.TEST_ATTRIBUTES),
-                len(placement.TEST_ONLY),
+                len(placement.TEST_WORD),
                 len(placement.DEFINES_MACRO),
-                len(placement.CFG_MACRO),
-                len(placement.RENAMED),
                 [len(refused.forms) for refused in placement.BRINGS_IN_CODE],
                 len(placement.BRINGS_IN_TEXT),
                 len(bindings.BEFORE),
@@ -1847,9 +1811,6 @@ class Alternatives(Planted):
                     ("a private key", 1),
                     ("something shaped like a token", 11),
                 ],
-                3,
-                1,
-                2,
                 1,
                 2,
                 [3, 2],
