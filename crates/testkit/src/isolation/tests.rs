@@ -442,7 +442,7 @@ struct Key {
 // that it names, and a membership is what makes a principal a member of a
 // tenant, because a principal belongs to none. What can be wrong is a row
 // that is not there.
-const REGISTRY_KEYS: [Key; 4] = [
+const REGISTRY_KEYS: &[Key] = &[
     Key {
         written: "hostnames (tenant_id, site_id) -> sites (tenant_id, id)",
         insert: |rows, site| {
@@ -494,7 +494,7 @@ const REGISTRY_KEYS: [Key; 4] = [
 
 // A key that carries the tenant: the reference crosses to the other tenant's
 // row, which exists.
-const TENANT_DATA_KEYS: [Key; 4] = [
+const TENANT_DATA_KEYS: &[Key] = &[
     Key {
         written: "publication_inputs (tenant_id, entry_id, revision) -> revisions (tenant_id, entry_id, number)",
         insert: |rows, entry| {
@@ -609,8 +609,8 @@ fn broken_by(database: &SqliteDatabase, insert: &str) -> Vec<String> {
 fn the_foreign_keys_are_the_ones_written_here() {
     let stage = Stage::new();
     for (database, listed) in [
-        (&stage.world.registry, &REGISTRY_KEYS),
-        (&stage.world.tenant_data, &TENANT_DATA_KEYS),
+        (&stage.world.registry, REGISTRY_KEYS),
+        (&stage.world.tenant_data, TENANT_DATA_KEYS),
     ] {
         let mut found: Vec<String> = foreign_keys(database).into_values().collect();
         found.sort_unstable();
@@ -661,8 +661,8 @@ fn a_row_of_one_tenant_cannot_reference_a_row_of_another() {
     };
 
     for (database, listed) in [
-        (&stage.world.registry, &REGISTRY_KEYS),
-        (&stage.world.tenant_data, &TENANT_DATA_KEYS),
+        (&stage.world.registry, REGISTRY_KEYS),
+        (&stage.world.tenant_data, TENANT_DATA_KEYS),
     ] {
         for key in listed {
             let refused = (key.insert)(&rows, (key.elsewhere)(&rows));
