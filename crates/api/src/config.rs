@@ -120,10 +120,7 @@ impl std::error::Error for ConfigError {}
 pub(crate) enum SignIn {
     /// With the development key. The key itself is not kept, only its
     /// digest.
-    Development {
-        key: Sha256,
-        operator: Option<PrincipalId>,
-    },
+    Development { key: Sha256 },
     /// Not at all: the environment is not `development`, and 0.1.0 has no
     /// other sign-in.
     Unavailable,
@@ -134,10 +131,9 @@ impl fmt::Debug for SignIn {
     /// out what is configured.
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Development { operator, .. } => f
+            Self::Development { .. } => f
                 .debug_struct("Development")
                 .field("key", &"[not shown]")
-                .field("operator", operator)
                 .finish(),
             Self::Unavailable => f.write_str("Unavailable"),
         }
@@ -173,7 +169,8 @@ fn hostnames(variable: &'static str, text: Option<&str>) -> Result<Vec<Hostname>
 /// The principal that the configuration names as the operator of the
 /// platform: a value of development, as the sign-in is. Outside development,
 /// and where the variable is not set or blank, nobody. Whoever makes the ports
-/// asks this; the ports are what say who the operator is.
+/// asks this; the ports are what say who the operator is, and the
+/// configuration of the studio does not hold it.
 ///
 /// # Errors
 ///
@@ -212,9 +209,11 @@ impl ApiConfig {
             if !(MIN_KEY_CHARS..=MAX_KEY_CHARS).contains(&length) || !printable {
                 return Err(ConfigError::DevelopmentKey);
             }
+            // A value that is no principal makes the whole configuration
+            // unusable, though the ports are what keep the operator.
+            operator(&values)?;
             SignIn::Development {
                 key: Sha256::of(key.as_bytes()),
-                operator: operator(&values)?,
             }
         } else {
             SignIn::Unavailable

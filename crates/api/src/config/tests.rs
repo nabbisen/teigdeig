@@ -18,11 +18,11 @@ fn development() -> ConfigValues<'static> {
 fn a_development_configuration_has_a_sign_in() {
     let config = ApiConfig::from_values(development()).unwrap();
     assert!(config.has_sign_in());
-    let SignIn::Development { operator, .. } = &config.sign_in else {
+    let SignIn::Development { .. } = &config.sign_in else {
         panic!("no sign-in")
     };
     assert_eq!(
-        operator.unwrap().to_string(),
+        operator(&development()).unwrap().unwrap().to_string(),
         "prn_00000000000000000000000001"
     );
 }
@@ -74,7 +74,7 @@ fn nothing_that_is_printed_shows_the_key_or_its_digest() {
     }
     // What is no secret is still there to be read.
     assert!(format!("{values:?}").contains("studio.localhost"));
-    assert!(format!("{config:?}").contains("prn_00000000000000000000000001"));
+    assert!(format!("{values:?}").contains("prn_00000000000000000000000001"));
     // A configuration without a key says so, and does not pretend.
     let without = ConfigValues {
         development_key: None,
