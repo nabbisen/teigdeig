@@ -192,6 +192,12 @@ them for a request on its free plan and 10,000 on its paid one
 ([validation](validation.md)): the calls of the largest release fit
 either.
 
+No statement of the catalogue takes more steps because more is stored
+beside what it is meant to read. A test runs every one in two worlds, the
+second with ten times as many rows in every table, and allows at most a
+tenth more steps there. The steps are those that SQLite reports where the
+tests run; what D1 counts as rows read is not measured.
+
 **The processor time of a publication is not known.** A publication
 digests every document, and the platform's free plan allows a request 10
 milliseconds of processor time. Nothing has measured a publication against
@@ -375,10 +381,6 @@ a switch that makes any single call fail.
   the overview answer. It does not repair. Repairing it is a tool of the
   operator, like repairing a damaged object, and is planned with
   *Operations*.
-- **Two statements of a publication read more as more is stored**: one
-  looks through the publications of the site, one through the entries
-  of the tenant. That is against rule 6 at the head of this page, and
-  [RFC 003](https://github.com/nabbisen/teigdeig/blob/main/rfcs/accepted/003-the-foundation-corrected.md), which is accepted and not built yet, corrects it.
 - **Nothing is collected.** Objects of failed publications and of old
   releases stay. Collection will follow the manifests that are retained.
 - **No preview.** Looking at a release before it is activated needs an

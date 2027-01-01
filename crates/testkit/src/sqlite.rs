@@ -12,7 +12,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use rusqlite::types::{Value, ValueRef};
-use rusqlite::{Connection, ErrorCode};
+use rusqlite::{Connection, ErrorCode, StatementStatus};
 use teigdeig_app::ports::{MAX_INTEGER, Outcome, Row, SqlError, SqlExecutor, SqlValue, Statement};
 use teigdeig_app::statements::Scope;
 use teigdeig_port_contracts::sql::SqlText;
@@ -23,14 +23,16 @@ use crate::faults::{Decision, Faults};
 type Hook = Box<dyn FnOnce()>;
 
 /// The migrations of the registry, in order.
-pub const REGISTRY_MIGRATIONS: &[&str] = &[include_str!(
-    "../../../migrations/registry/0001_registry.sql"
-)];
+pub const REGISTRY_MIGRATIONS: &[&str] = &[
+    include_str!("../../../migrations/registry/0001_registry.sql"),
+    include_str!("../../../migrations/registry/0002_bounded_work.sql"),
+];
 
 /// The migrations of the tenant data, in order.
-pub const TENANT_DATA_MIGRATIONS: &[&str] = &[include_str!(
-    "../../../migrations/tenant-data/0001_content.sql"
-)];
+pub const TENANT_DATA_MIGRATIONS: &[&str] = &[
+    include_str!("../../../migrations/tenant-data/0001_content.sql"),
+    include_str!("../../../migrations/tenant-data/0002_bounded_work.sql"),
+];
 
 /// One statement that a database was asked to run: its name in the
 /// catalogue and the values that were bound to it.
@@ -68,11 +70,13 @@ fn failed(call: &str) -> SqlError {
     SqlError::Unavailable(format!("{call}: a failure that the test asked for"))
 }
 
+/// What a run answered, and the number of steps of its virtual machine that
+/// SQLite reports for it.
 fn execute(
     connection: &Connection,
     text: &str,
     values: &[SqlValue],
-) -> Result<Outcome, rusqlite::Error> {
+) -> Result<(Outcome, u64), rusqlite::Error> {
     let mut prepared = connection.prepare(text)?;
     // SQLite binds NULL to a parameter that got no value. A statement that
     // is given too few values would run, and mean something else.
@@ -95,10 +99,11 @@ fn execute(
     }
     if prepared.column_count() == 0 {
         let changes = prepared.raw_execute()?;
-        return Ok(Outcome {
+        let outcome = Outcome {
             rows: Vec::new(),
             changes: u64::try_from(changes).unwrap_or(u64::MAX),
-        });
+        };
+        return Ok((outcome, steps(&prepared)));
     }
     let names: Vec<String> = prepared.column_names().map(str::to_owned).collect();
     let mut rows = Vec::new();
@@ -125,7 +130,13 @@ fn execute(
         }
         rows.push(row);
     }
-    Ok(Outcome { rows, changes: 0 })
+    drop(cursor);
+    Ok((Outcome { rows, changes: 0 }, steps(&prepared)))
+}
+
+/// The steps that a statement took since it was prepared.
+fn steps(prepared: &rusqlite::Statement<'_>) -> u64 {
+    u64::try_from(prepared.get_status(StatementStatus::VmStep)).unwrap_or(u64::MAX)
 }
 
 impl SqliteDatabase {
@@ -254,6 +265,22 @@ impl SqliteDatabase {
     ///
     /// Returns what SQLite says when it refuses the statement.
     pub fn run_text(&self, text: &str, values: &[SqlValue]) -> Result<Outcome, rusqlite::Error> {
+        self.run_counted(text, values).map(|(outcome, _)| outcome)
+    }
+
+    /// Runs SQL as [`SqliteDatabase::run_text`] does, and says in how many
+    /// steps of its virtual machine SQLite did it. The number grows with the
+    /// rows that the statement visits; it is not what a platform counts as
+    /// rows read.
+    ///
+    /// # Errors
+    ///
+    /// Returns what SQLite says when it refuses the statement.
+    pub fn run_counted(
+        &self,
+        text: &str,
+        values: &[SqlValue],
+    ) -> Result<(Outcome, u64), rusqlite::Error> {
         execute(&self.connection.borrow(), text, values)
     }
 
@@ -304,7 +331,9 @@ impl SqliteDatabase {
         for (index, (text, values)) in statements.iter().enumerate() {
             before(index);
             // An error drops the transaction, which rolls it back.
-            outcomes.push(execute(&transaction, text, values).map_err(|error| refused(&error))?);
+            let (outcome, _) =
+                execute(&transaction, text, values).map_err(|error| refused(&error))?;
+            outcomes.push(outcome);
         }
         transaction.commit().map_err(|error| refused(&error))?;
         Ok(outcomes)

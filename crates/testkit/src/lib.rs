@@ -40,6 +40,7 @@ mod isolation;
 mod provisioning;
 mod publication;
 mod schemas;
+mod work;
 
 #[cfg(test)]
 mod fixture;

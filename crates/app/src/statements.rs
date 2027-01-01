@@ -140,8 +140,8 @@ catalogue! {
          ON CONFLICT (tenant_id, principal_id) DO UPDATE SET role = excluded.role \
          WHERE excluded.role = 'owner' \
             OR memberships.role <> 'owner' \
-            OR (SELECT COUNT(*) FROM memberships AS others \
-                WHERE others.tenant_id = ?1 AND others.role = 'owner') > 1";
+            OR EXISTS (SELECT 1 FROM memberships AS others \
+                WHERE others.tenant_id = ?1 AND others.role = 'owner' AND others.principal_id <> ?2)";
 
     HOSTNAME: Registry =
         "SELECT hostname, tenant_id, site_id FROM hostnames WHERE hostname = ?1";
@@ -238,6 +238,9 @@ catalogue! {
     /// Changes nothing when the site has a publication that is not
     /// finished, or one with the same idempotency key. The manifest is
     /// known at this moment only when an earlier release is served again.
+    ///
+    /// The two are asked apart, so that each is answered from an index: the
+    /// first in the words of the condition of its index.
     INSERT_PUBLICATION: TenantData =
         "INSERT INTO publications \
          (tenant_id, id, site_id, kind, state, idempotency_key, release_id, requested_by, \
@@ -245,8 +248,10 @@ catalogue! {
          SELECT ?1, ?2, ?3, ?4, 'requested', ?5, ?6, ?7, ?8, ?8, ?9, ?10 \
          WHERE NOT EXISTS \
            (SELECT 1 FROM publications \
-            WHERE tenant_id = ?1 AND site_id = ?3 \
-              AND (state NOT IN ('published', 'failed') OR idempotency_key = ?5))";
+            WHERE tenant_id = ?1 AND site_id = ?3 AND state NOT IN ('published', 'failed')) \
+           AND NOT EXISTS \
+           (SELECT 1 FROM publications \
+            WHERE tenant_id = ?1 AND site_id = ?3 AND idempotency_key = ?5)";
 
     /// Freezes what a publication publishes: the revision of every entry
     /// that is marked ready, at this moment. Changes nothing when the
