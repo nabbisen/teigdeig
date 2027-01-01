@@ -6,11 +6,14 @@
 //! development and nothing else, and why it exists only in an environment
 //! that calls itself `development`.
 
-use teigdeig_app::access::{self, OperatorSession};
+use teigdeig_app::access::{self, OperatorSession, TenantSession};
 use teigdeig_app::control;
+use teigdeig_app::error::AppError;
+use teigdeig_app::list::Listed;
 use teigdeig_app::ports::Ports;
+use teigdeig_app::registry::TenantMembership;
 use teigdeig_core::digest::Sha256;
-use teigdeig_core::id::PrincipalId;
+use teigdeig_core::id::{PrincipalId, TenantId};
 
 use crate::config::{ApiConfig, SignIn};
 use crate::http::ApiRequest;
@@ -22,8 +25,10 @@ mod tests;
 /// Who a request acts for, on the ports that the sign-in asked.
 ///
 /// Its fields are private to this file, so [`caller`] is all that makes one:
-/// no other file of the crate can say whom a request acts for, or put the
-/// principal of one set of ports beside the ports of another.
+/// no other file of the crate can say whom a request acts for. It opens a
+/// tenant's session and lists the tenants for the principal that it names, on
+/// the ports that said who that is, and hands neither of the two out to be
+/// put beside something else.
 pub(crate) struct Caller<'p, P: ?Sized> {
     ports: &'p P,
     principal: PrincipalId,
@@ -31,12 +36,6 @@ pub(crate) struct Caller<'p, P: ?Sized> {
 }
 
 impl<'p, P: ?Sized> Caller<'p, P> {
-    /// The ports that said who the caller is, and that everything done for
-    /// the caller is done on.
-    pub(crate) const fn ports(&self) -> &'p P {
-        self.ports
-    }
-
     /// The principal that the request acts for.
     pub(crate) const fn principal(&self) -> PrincipalId {
         self.principal
@@ -45,6 +44,18 @@ impl<'p, P: ?Sized> Caller<'p, P> {
     /// The operator's session, if the caller is the operator.
     pub(crate) const fn operator(&self) -> Option<&OperatorSession<'p, P>> {
         self.operator.as_ref()
+    }
+}
+
+impl<'p, P: Ports> Caller<'p, P> {
+    /// Opens the caller's session of a tenant.
+    pub(crate) async fn session(&self, tenant: TenantId) -> Result<TenantSession<'p, P>, AppError> {
+        access::open_session(self.ports, self.principal, tenant).await
+    }
+
+    /// The tenants that the caller is a member of.
+    pub(crate) async fn tenants(&self) -> Result<Listed<TenantMembership>, AppError> {
+        control::tenants_of(self.ports, self.principal).await
     }
 }
 

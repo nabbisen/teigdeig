@@ -12,10 +12,11 @@ Whoever can name a principal can open that principal's session, and the
 identifier of a principal is no secret. So what says whom a request acts for
 is named where it is needed and nowhere else:
 
-* `open_operator` and `find_principal` are named in the file of the sign-in,
-  `crates/api/src/sign_in.rs`.
-* `open_session` and `tenants_of` are each named once in the file of the
-  handlers, `crates/api/src/handlers.rs`.
+* `open_operator`, `find_principal`, `open_session` and `tenants_of` are
+  each named once in the file of the sign-in, `crates/api/src/sign_in.rs`,
+  and nowhere else in the product. The value that the sign-in makes opens a
+  tenant's session and lists the tenants for the principal that it names, so
+  the handlers have no need of ports, and no way to ask for anybody else.
 
 None of the four comes in under another name, and where one is made it is
 named once: a second naming there would hand it on.
@@ -106,29 +107,30 @@ RULES = (
         "open_operator",
         ("crates/app/src/access.rs", "crates/api/src/sign_in.rs"),
         True,
-        "the operator's session is opened where a request signs in: crates/api/src/sign_in.rs",
+        "the operator's session is opened where a request signs in, in one place of crates/api/src/sign_in.rs",
+        (("crates/api/src/sign_in.rs", 1),),
     ),
     Rule(
         "find_principal",
         ("crates/app/src/control.rs", "crates/api/src/sign_in.rs"),
         True,
-        "a principal is looked up where a request signs in: crates/api/src/sign_in.rs",
-        (("crates/app/src/control.rs", 1),),
+        "a principal is looked up where a request signs in, in one place of crates/api/src/sign_in.rs",
+        (("crates/app/src/control.rs", 1), ("crates/api/src/sign_in.rs", 1)),
     ),
     Rule(
         "open_session",
-        ("crates/app/src/access.rs", "crates/api/src/handlers.rs"),
+        ("crates/app/src/access.rs", "crates/api/src/sign_in.rs"),
         True,
-        "a tenant's session is opened for the principal that signed in, in one place of crates/api/src/handlers.rs",
-        (("crates/api/src/handlers.rs", 1),),
+        "a tenant's session is opened for the principal that signed in, in one place of crates/api/src/sign_in.rs",
+        (("crates/api/src/sign_in.rs", 1),),
     ),
     Rule(
         "tenants_of",
-        ("crates/app/src/control.rs", "crates/api/src/handlers.rs"),
+        ("crates/app/src/control.rs", "crates/api/src/sign_in.rs"),
         True,
         "the tenants of a principal are listed for the principal that signed in, in one place of "
-        "crates/api/src/handlers.rs",
-        (("crates/app/src/control.rs", 1), ("crates/api/src/handlers.rs", 1)),
+        "crates/api/src/sign_in.rs",
+        (("crates/app/src/control.rs", 1), ("crates/api/src/sign_in.rs", 1)),
     ),
     Rule(
         "execute_text",

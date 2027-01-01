@@ -236,10 +236,10 @@ class Proofs(Planted):
                 "#[cfg(test)]\nmod tests;\n"
             ),
             "crates/app/src/authoring/tests.rs": "fn saves() {\n    authorize();\n}\n",
-            "crates/api/src/sign_in.rs": "fn sign_in() {\n    open_operator();\n    find_principal();\n}\n",
-            "crates/api/src/handlers.rs": (
-                "fn dispatch() {\n    let authorized = reauthorize();\n    open_session();\n    tenants_of();\n}\n"
+            "crates/api/src/sign_in.rs": (
+                "fn sign_in() {\n    open_operator();\n    find_principal();\n    open_session();\n    tenants_of();\n}\n"
             ),
+            "crates/api/src/handlers.rs": "fn dispatch() {\n    let authorized = reauthorize();\n    caller.session();\n}\n",
             "crates/testkit/src/fixture.rs": "fn stage() {\n    authorize_operator();\n    authorize();\n}\n",
             "workers/adapters/src/database.rs": (
                 "impl Database {\n    pub async fn execute_text(&self) {}\n}\nimpl SqlExecutor for Database {}\n"
@@ -354,8 +354,8 @@ class Proofs(Planted):
 
     # ----------------------------------------------- who a request acts for
 
-    def test_the_operator_is_opened_and_a_principal_found_in_the_sign_in_only(self) -> None:
-        for name in ("open_operator", "find_principal"):
+    def test_who_a_request_acts_for_is_named_in_the_sign_in_only(self) -> None:
+        for name in ("open_operator", "find_principal", "open_session", "tenants_of"):
             for file in ("crates/api/src/handlers.rs", "workers/studio/src/platform.rs"):
                 with self.subTest(name=name, file=file):
                     self.write({file: self.tree()[file] + f"fn more() {{\n    {name}();\n}}\n"})
@@ -363,19 +363,15 @@ class Proofs(Planted):
                     self.reports(f"{file}:{line}: `{name}` is named here")
                     self.write({file: self.tree()[file]})
 
-    def test_a_session_and_the_tenants_are_asked_for_once_in_the_handlers(self) -> None:
-        for name in ("open_session", "tenants_of"):
+    def test_the_sign_in_names_each_of_the_four_once(self) -> None:
+        file = "crates/api/src/sign_in.rs"
+        for name in ("open_operator", "find_principal", "open_session", "tenants_of"):
             with self.subTest(name=name):
-                self.write({"crates/api/src/handlers.rs": self.tree()["crates/api/src/handlers.rs"] + f"fn more() {{\n    {name}();\n}}\n"})
-                self.reports(f"crates/api/src/handlers.rs: `{name}` stands 2 times here and the check allows 1")
-                self.write({"crates/api/src/handlers.rs": self.tree()["crates/api/src/handlers.rs"].replace(f"    {name}();\n", "")})
-                self.reports(f"crates/api/src/handlers.rs: `{name}` stands 0 times here and the check allows 1")
-
-    def test_the_sign_in_opens_no_session_of_a_tenant(self) -> None:
-        for name in ("open_session", "tenants_of"):
-            with self.subTest(name=name):
-                self.write({"crates/api/src/sign_in.rs": self.tree()["crates/api/src/sign_in.rs"] + f"fn more() {{\n    {name}();\n}}\n"})
-                self.reports(f"crates/api/src/sign_in.rs:6: `{name}` is named here")
+                self.write({file: self.tree()[file] + f"fn more() {{\n    {name}();\n}}\n"})
+                self.reports(f"{file}: `{name}` stands 2 times here and the check allows 1")
+                self.write({file: self.tree()[file].replace(f"    {name}();\n", "")})
+                self.reports(f"{file}: `{name}` stands 0 times here and the check allows 1")
+                self.write({file: self.tree()[file]})
 
     def test_the_file_that_makes_a_lookup_does_not_hand_it_on(self) -> None:
         for name in ("find_principal", "tenants_of"):
@@ -387,8 +383,8 @@ class Proofs(Planted):
         for name, file in (
             ("open_operator", "crates/api/src/sign_in.rs"),
             ("find_principal", "crates/api/src/sign_in.rs"),
-            ("open_session", "crates/api/src/handlers.rs"),
-            ("tenants_of", "crates/api/src/handlers.rs"),
+            ("open_session", "crates/api/src/sign_in.rs"),
+            ("tenants_of", "crates/api/src/sign_in.rs"),
         ):
             with self.subTest(name=name):
                 self.write({file: self.tree()[file].replace(f"    {name}();\n", "    other();\n") + f"pub use a::{name} as other;\n"})

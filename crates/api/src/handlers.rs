@@ -13,7 +13,7 @@ use teigdeig_app::error::AppError;
 use teigdeig_app::ports::Ports;
 use teigdeig_app::publishing::{PublicationRequest, RequestedPublication};
 use teigdeig_app::registry::HostRecord;
-use teigdeig_app::{access, authoring, control, publishing};
+use teigdeig_app::{authoring, control, publishing};
 use teigdeig_core::authz::Role;
 use teigdeig_core::hostname::Hostname;
 use teigdeig_core::id::{ReleaseId, TenantId};
@@ -135,8 +135,8 @@ fn requested(tenant: TenantId, requested: &RequestedPublication) -> Answer {
     }
 }
 
-/// Answers a request whose route and method are known, for its caller and on
-/// the caller's ports.
+/// Answers a request whose route and method are known, for its caller. What
+/// depends on who that is, the caller is asked for: nothing here holds ports.
 pub(crate) async fn dispatch<P, B>(
     config: &ApiConfig,
     caller: &Caller<'_, P>,
@@ -159,7 +159,7 @@ where
     };
     let session = match route.tenant() {
         Some(tenant) => {
-            let session = access::open_session(caller.ports(), caller.principal(), tenant).await?;
+            let session = caller.session(tenant).await?;
             if let Some(permission) = route.permission(method) {
                 session.require(permission).map_err(AppError::from)?;
             }
@@ -189,7 +189,7 @@ where
 
     match (route, method, operator, session) {
         (Route::Me, Method::Get, None, None) => {
-            let tenants = control::tenants_of(caller.ports(), caller.principal()).await?;
+            let tenants = caller.tenants().await?;
             ok(&view::me(caller, &tenants))
         }
         (Route::Schemas, Method::Get, None, None) => ok(&view::schemas()),
