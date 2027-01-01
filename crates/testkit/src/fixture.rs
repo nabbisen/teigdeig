@@ -5,12 +5,13 @@ use std::collections::BTreeMap;
 use std::rc::Rc;
 
 use serde_json::{Map, Value, json};
+use teigdeig_app::access::{self, TenantSession};
 use teigdeig_app::authoring::{self, EntryDetail, NewEntry};
 use teigdeig_app::control::{self, NewTenant, ReservedHostnames};
 use teigdeig_app::error::AppError;
 use teigdeig_app::publishing::{self, PublicationRequest, RequestedPublication};
 use teigdeig_app::registry::{HostRecord, SiteRecord, TenantRecord};
-use teigdeig_app::tenant_data::{PublicationRecord, TenantSession};
+use teigdeig_app::tenant_data::PublicationRecord;
 use teigdeig_core::authz::{OperatorAccess, Role, authorize_operator};
 use teigdeig_core::digest::Sha256;
 use teigdeig_core::hostname::Hostname;
@@ -113,23 +114,22 @@ impl Stage {
         &self,
         principal: PrincipalId,
         tenant: TenantId,
-    ) -> Result<TenantSession, AppError> {
-        run(control::open_session(&*self.world, principal, tenant))
+    ) -> Result<TenantSession<'_, World>, AppError> {
+        run(access::open_session(&*self.world, principal, tenant))
     }
 
-    pub fn session(&self, principal: PrincipalId, tenant: TenantId) -> TenantSession {
+    pub fn session(&self, principal: PrincipalId, tenant: TenantId) -> TenantSession<'_, World> {
         self.try_session(principal, tenant).expect("a session")
     }
 
-    pub fn owner(&self, parcel: &Parcel) -> TenantSession {
+    pub fn owner(&self, parcel: &Parcel) -> TenantSession<'_, World> {
         self.session(parcel.owner, parcel.tenant.id)
     }
 
     /// Creates a principal and makes it a member of the parcel.
-    pub fn member(&self, parcel: &Parcel, role: Role) -> TenantSession {
+    pub fn member(&self, parcel: &Parcel, role: Role) -> TenantSession<'_, World> {
         let principal = self.principal(&format!("A {role} of {}", parcel.tenant.slug));
         run(control::set_tenant_member(
-            &*self.world,
             &self.owner(parcel),
             principal,
             role,
@@ -138,9 +138,13 @@ impl Stage {
         self.session(principal, parcel.tenant.id)
     }
 
-    pub fn article(&self, session: &TenantSession, name: &str, title: &str) -> EntryDetail {
+    pub fn article(
+        &self,
+        session: &TenantSession<'_, World>,
+        name: &str,
+        title: &str,
+    ) -> EntryDetail {
         run(authoring::create_entry(
-            &*self.world,
             session,
             NewEntry {
                 schema: "article".into(),
@@ -151,9 +155,14 @@ impl Stage {
         .expect("an entry")
     }
 
-    pub fn revise(&self, session: &TenantSession, id: EntryId, based_on: u32, title: &str) -> u32 {
+    pub fn revise(
+        &self,
+        session: &TenantSession<'_, World>,
+        id: EntryId,
+        based_on: u32,
+        title: &str,
+    ) -> u32 {
         run(authoring::save_revision(
-            &*self.world,
             session,
             id,
             based_on,
@@ -164,12 +173,17 @@ impl Stage {
         .number
     }
 
-    pub fn ready(&self, session: &TenantSession, id: EntryId, revision: Option<u32>) {
-        run(authoring::mark_ready(&*self.world, session, id, revision)).expect("marked");
+    pub fn ready(&self, session: &TenantSession<'_, World>, id: EntryId, revision: Option<u32>) {
+        run(authoring::mark_ready(session, id, revision)).expect("marked");
     }
 
     /// Creates an article and marks its first revision ready.
-    pub fn ready_article(&self, session: &TenantSession, name: &str, title: &str) -> EntryId {
+    pub fn ready_article(
+        &self,
+        session: &TenantSession<'_, World>,
+        name: &str,
+        title: &str,
+    ) -> EntryId {
         let id = self.article(session, name, title).entry.id;
         self.ready(session, id, Some(1));
         id
@@ -179,13 +193,12 @@ impl Stage {
     /// request made it.
     pub fn request(
         &self,
-        session: &TenantSession,
+        session: &TenantSession<'_, World>,
         parcel: &Parcel,
         what: PublicationRequest,
         with: &str,
     ) -> Result<RequestedPublication, AppError> {
         run(publishing::request(
-            &*self.world,
             session,
             parcel.site.id,
             what,
@@ -195,7 +208,7 @@ impl Stage {
 
     pub fn try_publish(
         &self,
-        session: &TenantSession,
+        session: &TenantSession<'_, World>,
         parcel: &Parcel,
         with: &str,
     ) -> Result<PublicationRecord, AppError> {
@@ -206,7 +219,7 @@ impl Stage {
     /// Publishes and expects the publication to end published.
     pub fn publish(
         &self,
-        session: &TenantSession,
+        session: &TenantSession<'_, World>,
         parcel: &Parcel,
         with: &str,
     ) -> PublicationRecord {

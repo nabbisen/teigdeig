@@ -1,4 +1,9 @@
-//! What gives access to a store (decision record 0020).
+//! What gives access to a store (decision record 0020): the seal in which a
+//! store comes out of the ports, and a session with the function that opens
+//! it.
+//!
+//! All of it is here and nothing else is, and the fields are private to this
+//! module: nothing outside it makes a session or reads what a seal holds.
 //!
 //! A store comes out of the ports sealed, as a [`Sealed`]. The seal names in
 //! its type the implementation of [`Ports`] that made it, so that one
@@ -6,12 +11,22 @@
 //! made. Only this crate opens a seal, so that whoever holds the ports, as
 //! the interface and a Worker do, cannot reach into a store.
 //!
-//! The test kit has examples of both attempts, for each of the three stores,
-//! which the compiler has to refuse.
+//! A session carries the ports that it was opened on, and a use case takes
+//! the session and no ports beside it: a session opened on ports of
+//! somebody's own making reaches the stores of those ports and no others.
+//!
+//! The test kit has examples of these attempts, which the compiler has to
+//! refuse.
 
+use core::fmt;
 use core::marker::PhantomData;
 
-use crate::ports::Ports;
+use teigdeig_core::authz::{Membership, Permission, Refusal, TenantAccess, authorize};
+use teigdeig_core::id::{PrincipalId, TenantId};
+
+use crate::error::AppError;
+use crate::ports::{Placement, Ports};
+use crate::registry;
 
 /// A store of the ports `P`, which only the use cases can open.
 pub struct Sealed<'p, P: ?Sized, S> {
@@ -34,4 +49,92 @@ impl<'p, P: Ports + ?Sized, S> Sealed<'p, P, S> {
     pub(crate) fn open(self) -> &'p S {
         self.store
     }
+}
+
+/// A principal who is a member of a tenant, on the ports whose registry said
+/// so: what the member may do, and where the data of the tenant lives.
+///
+/// Made by [`open_session`] and nowhere else. Every use case of a tenant
+/// takes one, and nothing else opens the data of a tenant.
+pub struct TenantSession<'p, P: ?Sized> {
+    ports: &'p P,
+    access: TenantAccess,
+    placement: Placement,
+}
+
+impl<'p, P: Ports + ?Sized> TenantSession<'p, P> {
+    /// What the member may do in the tenant.
+    #[must_use]
+    pub const fn access(&self) -> &TenantAccess {
+        &self.access
+    }
+
+    /// The tenant of the session.
+    #[must_use]
+    pub const fn tenant(&self) -> TenantId {
+        self.access.tenant()
+    }
+
+    /// The principal of the session.
+    #[must_use]
+    pub const fn principal(&self) -> PrincipalId {
+        self.access.principal()
+    }
+
+    /// Refuses unless the session has the permission.
+    pub fn require(&self, permission: Permission) -> Result<(), Refusal> {
+        self.access.require(permission)
+    }
+
+    /// The ports that the session was opened on.
+    pub(crate) const fn ports(&self) -> &'p P {
+        self.ports
+    }
+
+    /// Where the data of the tenant lives.
+    pub(crate) const fn placement(&self) -> Placement {
+        self.placement
+    }
+}
+
+/// What the session is for, without the ports.
+impl<P: ?Sized> fmt::Debug for TenantSession<'_, P> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("TenantSession")
+            .field("access", &self.access)
+            .field("placement", &self.placement)
+            .finish_non_exhaustive()
+    }
+}
+
+/// Asks the registry whether a principal is a member of a tenant, and opens
+/// a session if it is.
+///
+/// This is the one place where a tenant's session is made, and the one place
+/// that calls [`authorize`]: what it decides on is what the registry of
+/// these ports holds at this moment, and nothing that a caller could bring
+/// along.
+///
+/// A tenant that does not exist and a tenant that the principal is not a
+/// member of are the same refusal, found by the same statement (decision
+/// record 0010).
+pub async fn open_session<P: Ports>(
+    ports: &P,
+    principal: PrincipalId,
+    tenant: TenantId,
+) -> Result<TenantSession<'_, P>, AppError> {
+    let (state, placement, role) = registry::session(ports.registry().open(), tenant, principal)
+        .await?
+        .ok_or_else(AppError::not_found)?;
+    let membership = Membership {
+        tenant,
+        principal,
+        role,
+    };
+    let access = authorize(tenant, state, principal, Some(membership))?;
+    Ok(TenantSession {
+        ports,
+        access,
+        placement,
+    })
 }

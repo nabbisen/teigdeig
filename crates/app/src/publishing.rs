@@ -38,13 +38,12 @@ use teigdeig_core::publication::{FailureCode, IdempotencyKey, PublicationKind, P
 use teigdeig_core::release::{ActiveRelease, MAX_DOCUMENTS, MAX_RELEASE_BYTES, Manifest, keys};
 use teigdeig_core::render::{self, BuildError, BuiltDocument, ReadyEntry};
 
+use crate::access::TenantSession;
 use crate::control::{read_pointer, site_of_session};
 use crate::error::{AppError, Conflict};
 use crate::list::Listed;
 use crate::ports::{Bucket, NewObject, Ports, Replaced};
-use crate::tenant_data::{
-    FrozenInput, PublicationRecord, ReleaseRecord, TenantData, TenantSession,
-};
+use crate::tenant_data::{FrozenInput, PublicationRecord, ReleaseRecord, TenantData};
 
 /// How often the replacement of a pointer is tried again in one request
 /// when the pointer changed between reading and writing.
@@ -200,10 +199,10 @@ struct Driver<'a, P: Ports> {
 }
 
 impl<'a, P: Ports> Driver<'a, P> {
-    fn new(ports: &'a P, session: &TenantSession) -> Self {
+    fn new(session: &TenantSession<'a, P>) -> Self {
         Self {
-            ports,
-            data: TenantData::open(ports, session),
+            ports: session.ports(),
+            data: TenantData::open(session),
             tenant: session.tenant(),
             built: None,
         }
@@ -525,15 +524,15 @@ impl<'a, P: Ports> Driver<'a, P> {
 /// the request: the revision that is marked ready of every entry, at this
 /// moment. Changes after this moment belong to the next publication.
 pub async fn request<P: Ports>(
-    ports: &P,
-    session: &TenantSession,
+    session: &TenantSession<'_, P>,
     site: SiteId,
     request: PublicationRequest,
     key: IdempotencyKey,
 ) -> Result<RequestedPublication, AppError> {
     session.require(Permission::PublicationRequest)?;
-    let site = site_of_session(ports, session, site).await?;
-    let mut driver = Driver::new(ports, session);
+    let site = site_of_session(session, site).await?;
+    let ports = session.ports();
+    let mut driver = Driver::new(session);
 
     if let Some(existing) = driver.data.publication_by_key(site.id, &key).await? {
         if !same_request(&existing, request) {
@@ -610,12 +609,11 @@ pub async fn request<P: Ports>(
 /// and neither is one that is being activated: its pointer may already be
 /// written, and repeating its request finishes it. Both are conflicts.
 pub async fn abandon<P: Ports>(
-    ports: &P,
-    session: &TenantSession,
+    session: &TenantSession<'_, P>,
     id: PublicationId,
 ) -> Result<PublicationRecord, AppError> {
     session.require(Permission::PublicationRequest)?;
-    let data = TenantData::open(ports, session);
+    let data = TenantData::open(session);
     let found = data
         .publication(id)
         .await?
@@ -629,7 +627,7 @@ pub async fn abandon<P: Ports>(
         return over(found);
     }
     let detail = format!("given up by {}", session.principal());
-    if !data.abandon(id, &detail, ports.now()).await? {
+    if !data.abandon(id, &detail, session.ports().now()).await? {
         // Nothing changed: the publication was finished in the meantime, or
         // it has begun to activate.
         return over(
@@ -643,12 +641,11 @@ pub async fn abandon<P: Ports>(
 
 /// A publication of the session's tenant.
 pub async fn publication<P: Ports>(
-    ports: &P,
-    session: &TenantSession,
+    session: &TenantSession<'_, P>,
     id: PublicationId,
 ) -> Result<PublicationRecord, AppError> {
     session.require(Permission::PublicationRead)?;
-    TenantData::open(ports, session)
+    TenantData::open(session)
         .publication(id)
         .await?
         .ok_or_else(AppError::not_found)
@@ -657,22 +654,20 @@ pub async fn publication<P: Ports>(
 /// The publications of a site, newest first: those that are published,
 /// those that failed, and the one that is not finished, if there is one.
 pub async fn publications<P: Ports>(
-    ports: &P,
-    session: &TenantSession,
+    session: &TenantSession<'_, P>,
     site: SiteId,
 ) -> Result<Listed<PublicationRecord>, AppError> {
     session.require(Permission::PublicationRead)?;
-    let site = site_of_session(ports, session, site).await?;
-    TenantData::open(ports, session).publications(site.id).await
+    let site = site_of_session(session, site).await?;
+    TenantData::open(session).publications(site.id).await
 }
 
 /// The releases of a site, newest first.
 pub async fn releases<P: Ports>(
-    ports: &P,
-    session: &TenantSession,
+    session: &TenantSession<'_, P>,
     site: SiteId,
 ) -> Result<Listed<ReleaseRecord>, AppError> {
     session.require(Permission::PublicationRead)?;
-    let site = site_of_session(ports, session, site).await?;
-    TenantData::open(ports, session).releases(site.id).await
+    let site = site_of_session(session, site).await?;
+    TenantData::open(session).releases(site.id).await
 }

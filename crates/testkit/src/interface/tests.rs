@@ -323,16 +323,12 @@ impl Prepared {
             .arm_named("bucket.create", FaultMode::Before);
         assert!(stage.try_publish(&session, &self.parcel, "stuck").is_err());
         assert!(stage.world.faults.disarm());
-        run(publishing::publications(
-            &*stage.world,
-            &session,
-            self.parcel.site.id,
-        ))
-        .unwrap()
-        .items
-        .remove(0)
-        .id
-        .to_string()
+        run(publishing::publications(&session, self.parcel.site.id))
+            .unwrap()
+            .items
+            .remove(0)
+            .id
+            .to_string()
     }
 
     /// Everything that a member can do, with a valid request for it and the
@@ -2066,14 +2062,10 @@ fn a_publication_that_is_public_is_never_answered_as_failed() {
     );
     assert!(stage.world.faults.disarm());
     assert_eq!(stopped.status, 503);
-    let open = run(publishing::publications(
-        &*stage.world,
-        &session,
-        prepared.parcel.site.id,
-    ))
-    .unwrap()
-    .items
-    .remove(0);
+    let open = run(publishing::publications(&session, prepared.parcel.site.id))
+        .unwrap()
+        .items
+        .remove(0);
     let manifest = keys::manifest(
         prepared.parcel.tenant.id,
         prepared.parcel.site.id,

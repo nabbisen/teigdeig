@@ -12,7 +12,7 @@ use teigdeig_app::error::AppError;
 use teigdeig_app::ports::Ports;
 use teigdeig_app::publishing::{PublicationRequest, RequestedPublication};
 use teigdeig_app::registry::HostRecord;
-use teigdeig_app::{authoring, control, publishing};
+use teigdeig_app::{access, authoring, control, publishing};
 use teigdeig_core::authz::{OperatorAccess, Role};
 use teigdeig_core::hostname::Hostname;
 use teigdeig_core::id::{ReleaseId, TenantId};
@@ -159,7 +159,7 @@ where
     };
     let session = match route.tenant() {
         Some(tenant) => {
-            let session = control::open_session(ports, caller.principal, tenant).await?;
+            let session = access::open_session(ports, caller.principal, tenant).await?;
             if let Some(permission) = route.permission(method) {
                 session.require(permission).map_err(AppError::from)?;
             }
@@ -234,20 +234,20 @@ where
 
         // ------------------------------------------------ a tenant's
         (Route::Tenant(_), Method::Get, None, Some(session)) => {
-            ok(&view::overview(&control::overview(ports, &session).await?))
+            ok(&view::overview(&control::overview(&session).await?))
         }
         (Route::Members(_), Method::Get, None, Some(session)) => {
-            ok(&view::members(&control::members(ports, &session).await?))
+            ok(&view::members(&control::members(&session).await?))
         }
         (Route::Member(_, principal), Method::Put, None, Some(session)) => {
             let role = body::members(&sent, |sent| {
                 sent.one_of("role", "owner, editor, publisher, viewer", Role::parse)
             })?;
-            let member = control::set_tenant_member(ports, &session, *principal, role).await?;
+            let member = control::set_tenant_member(&session, *principal, role).await?;
             ok(&view::membership(&member))
         }
         (Route::Entries(_), Method::Get, None, Some(session)) => {
-            ok(&view::entries(&authoring::entries(ports, &session).await?))
+            ok(&view::entries(&authoring::entries(&session).await?))
         }
         (Route::Entries(tenant), Method::Post, None, Some(session)) => {
             let new = body::members(&sent, |sent| {
@@ -260,13 +260,13 @@ where
                     fields: fields?,
                 })
             })?;
-            let detail = authoring::create_entry(ports, &session, new).await?;
+            let detail = authoring::create_entry(&session, new).await?;
             let location = format!("/v0/tenants/{tenant}/entries/{}", detail.entry.id);
             created(&view::entry_detail(&detail)?, Some(location))
         }
         (Route::Entry(_, entry), Method::Get, None, Some(session)) => {
             let number = body::revision_query(request)?;
-            let detail = authoring::entry(ports, &session, *entry, number).await?;
+            let detail = authoring::entry(&session, *entry, number).await?;
             ok(&view::entry_detail(&detail)?)
         }
         (Route::Revisions(tenant, entry), Method::Post, None, Some(session)) => {
@@ -275,8 +275,7 @@ where
                 let fields = sent.object("fields");
                 Some((based_on?, fields?))
             })?;
-            let detail =
-                authoring::save_revision(ports, &session, *entry, based_on, &fields).await?;
+            let detail = authoring::save_revision(&session, *entry, based_on, &fields).await?;
             let location = format!(
                 "/v0/tenants/{tenant}/entries/{entry}?revision={}",
                 detail.revision.number
@@ -285,28 +284,28 @@ where
         }
         (Route::Ready(_, entry), Method::Put, None, Some(session)) => {
             let revision = body::members(&sent, |sent| sent.revision_or_null("revision"))?;
-            let marked = authoring::mark_ready(ports, &session, *entry, revision).await?;
+            let marked = authoring::mark_ready(&session, *entry, revision).await?;
             ok(&view::entry(&marked))
         }
         (Route::Publications(_, site), Method::Get, None, Some(session)) => ok(
-            &view::publications(&publishing::publications(ports, &session, *site).await?),
+            &view::publications(&publishing::publications(&session, *site).await?),
         ),
         (Route::Publications(tenant, site), Method::Post, None, Some(session)) => {
             let key = key.ok_or_else(|| {
                 AppError::Corrupt("a request for a publication was read without its key".into())
             })?;
             let what = body::members(&sent, what_to_publish)?;
-            let answer = publishing::request(ports, &session, *site, what, key).await?;
+            let answer = publishing::request(&session, *site, what, key).await?;
             requested(*tenant, &answer)
         }
         (Route::Releases(_, site), Method::Get, None, Some(session)) => ok(&view::releases(
-            &publishing::releases(ports, &session, *site).await?,
+            &publishing::releases(&session, *site).await?,
         )),
         (Route::Publication(_, publication), Method::Get, None, Some(session)) => ok(
-            &view::publication(&publishing::publication(ports, &session, *publication).await?),
+            &view::publication(&publishing::publication(&session, *publication).await?),
         ),
         (Route::Abandon(_, publication), Method::Post, None, Some(session)) => ok(
-            &view::publication(&publishing::abandon(ports, &session, *publication).await?),
+            &view::publication(&publishing::abandon(&session, *publication).await?),
         ),
 
         // Every pair of a route and one of its methods is answered above.

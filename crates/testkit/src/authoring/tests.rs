@@ -17,7 +17,8 @@ fn a_save_answers_with_the_revision_that_it_wrote() {
     let stage = Stage::new();
     let parcel = stage.parcel("north");
     let ada = stage.owner(&parcel);
-    let ben = stage.member(&parcel, Role::Editor);
+    let ben = stage.member(&parcel, Role::Editor).principal();
+    let tenant = parcel.tenant.id;
     let entry = stage.article(&ada, "bread", "Bread").entry.id;
 
     // Ben saves right after Ada's revision is stored, before Ada's answer
@@ -29,11 +30,11 @@ fn a_save_answers_with_the_revision_that_it_wrote() {
         .before_next("batch:ADVANCE_HEAD", move || {
             let later = other.clone();
             other.world.tenant_data.before_next("ENTRY", move || {
+                let ben = later.session(ben, tenant);
                 assert_eq!(later.revise(&ben, entry, 2, "The bread of Ben"), 3);
             });
         });
     let saved = run(authoring::save_revision(
-        &*stage.world,
         &ada,
         entry,
         1,
@@ -49,7 +50,6 @@ fn a_save_answers_with_the_revision_that_it_wrote() {
     assert_eq!(saved.entry.head_revision, 3);
     // So what Ada would send next is refused, and tells her why.
     let next = run(authoring::save_revision(
-        &*stage.world,
         &ada,
         entry,
         saved.revision.number,
@@ -66,7 +66,8 @@ fn two_authors_who_start_from_the_same_revision_cannot_both_save() {
     let stage = Stage::new();
     let parcel = stage.parcel("north");
     let ada = stage.owner(&parcel);
-    let ben = stage.member(&parcel, Role::Editor);
+    let ben = stage.member(&parcel, Role::Editor).principal();
+    let tenant = parcel.tenant.id;
     let entry = stage.article(&ada, "bread", "Bread").entry.id;
 
     // Both read revision 1. Ben's save arrives between Ada's reading and
@@ -76,10 +77,10 @@ fn two_authors_who_start_from_the_same_revision_cannot_both_save() {
         .world
         .tenant_data
         .before_next("batch:ADVANCE_HEAD", move || {
+            let ben = other.session(ben, tenant);
             assert_eq!(other.revise(&ben, entry, 1, "The bread of Ben"), 2);
         });
     let refused = run(authoring::save_revision(
-        &*stage.world,
         &ada,
         entry,
         1,
@@ -91,9 +92,9 @@ fn two_authors_who_start_from_the_same_revision_cannot_both_save() {
     );
 
     // Nothing of Ada's was stored, and nothing of Ben's was lost.
-    let now = run(authoring::entry(&*stage.world, &ada, entry, None)).unwrap();
+    let now = run(authoring::entry(&ada, entry, None)).unwrap();
     assert_eq!(now.entry.head_revision, 2);
-    assert_eq!(now.revision.author, ben.principal());
+    assert_eq!(now.revision.author, ben);
     assert!(now.revision.fields.contains("The bread of Ben"));
     assert_eq!(
         stage
@@ -114,13 +115,7 @@ fn a_revision_follows_one_that_the_entry_has() {
     stage.revise(&owner, entry, 1, "Rye bread");
     let before = stage.world.tenant_data.dump().unwrap();
     let save = |based_on: u32, fields: &serde_json::Map<String, serde_json::Value>| {
-        run(authoring::save_revision(
-            &*stage.world,
-            &owner,
-            entry,
-            based_on,
-            fields,
-        ))
+        run(authoring::save_revision(&owner, entry, based_on, fields))
     };
     let good = article_fields("Wheat bread");
 
@@ -172,7 +167,7 @@ fn the_entries_of_a_tenant_are_listed_newest_first_up_to_a_limit() {
     let stage = Stage::new();
     let parcel = stage.parcel("north");
     let owner = stage.owner(&parcel);
-    let list = || run(authoring::entries(&*stage.world, &owner)).unwrap();
+    let list = || run(authoring::entries(&owner)).unwrap();
     assert!(list().complete && list().items.is_empty());
 
     for number in 1..=MAX_LISTED {
@@ -194,7 +189,7 @@ fn the_entries_of_a_tenant_are_listed_newest_first_up_to_a_limit() {
     // What a list does not show is still there to be asked for.
     let oldest = full.items[MAX_LISTED - 1].id;
     assert_eq!(
-        run(authoring::entry(&*stage.world, &owner, oldest, None))
+        run(authoring::entry(&owner, oldest, None))
             .unwrap()
             .entry
             .slug,
@@ -208,8 +203,8 @@ fn the_publications_and_the_releases_of_a_site_are_listed_newest_first_up_to_a_l
     let parcel = stage.parcel("north");
     let owner = stage.owner(&parcel);
     let site = parcel.site.id;
-    let publications = || run(publishing::publications(&*stage.world, &owner, site)).unwrap();
-    let releases = || run(publishing::releases(&*stage.world, &owner, site)).unwrap();
+    let publications = || run(publishing::publications(&owner, site)).unwrap();
+    let releases = || run(publishing::releases(&owner, site)).unwrap();
 
     let mut made = Vec::new();
     for number in 1..=MAX_LISTED {
@@ -228,7 +223,7 @@ fn the_publications_and_the_releases_of_a_site_are_listed_newest_first_up_to_a_l
     assert_eq!(cut.items[MAX_LISTED - 1], made[1]);
     // The first publication is not listed, and is still there.
     assert_eq!(
-        run(publishing::publication(&*stage.world, &owner, made[0].id)).unwrap(),
+        run(publishing::publication(&owner, made[0].id)).unwrap(),
         made[0]
     );
     // And its release can still be served again.
@@ -253,25 +248,13 @@ fn the_lists_of_the_registry_are_cut_at_the_same_limit() {
     // Members: the owner and as many more as make one too many.
     for number in 1..MAX_LISTED {
         let principal = stage.principal(&format!("Member {number}"));
-        run(control::set_tenant_member(
-            world,
-            &owner,
-            principal,
-            Role::Viewer,
-        ))
-        .unwrap();
+        run(control::set_tenant_member(&owner, principal, Role::Viewer)).unwrap();
     }
-    let all = run(control::members(world, &owner)).unwrap();
+    let all = run(control::members(&owner)).unwrap();
     assert_eq!((all.items.len(), all.complete), (MAX_LISTED, true));
     let one_more = stage.principal("One more");
-    run(control::set_tenant_member(
-        world,
-        &owner,
-        one_more,
-        Role::Viewer,
-    ))
-    .unwrap();
-    let cut = run(control::members(world, &owner)).unwrap();
+    run(control::set_tenant_member(&owner, one_more, Role::Viewer)).unwrap();
+    let cut = run(control::members(&owner)).unwrap();
     assert_eq!((cut.items.len(), cut.complete), (MAX_LISTED, false));
 
     // Hostnames of a site: it has one, and gets as many more.
@@ -288,7 +271,7 @@ fn the_lists_of_the_registry_are_cut_at_the_same_limit() {
         ))
         .unwrap();
     }
-    let overview = run(control::overview(world, &owner)).unwrap();
+    let overview = run(control::overview(&owner)).unwrap();
     assert!(overview.sites.complete);
     let hostnames = &overview.sites.items[0].hostnames;
     assert_eq!(
@@ -306,7 +289,7 @@ fn the_lists_of_the_registry_are_cut_at_the_same_limit() {
         },
     ))
     .unwrap();
-    let overview = run(control::overview(world, &owner)).unwrap();
+    let overview = run(control::overview(&owner)).unwrap();
     let hostnames = &overview.sites.items[0].hostnames;
     assert_eq!(
         (hostnames.items.len(), hostnames.complete),

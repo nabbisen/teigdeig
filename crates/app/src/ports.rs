@@ -335,7 +335,7 @@ pub trait Ports {
 
     /// The database that holds the data of tenants with this placement.
     /// Inside this crate, only [`crate::tenant_data`] calls this, for a
-    /// [`crate::tenant_data::TenantSession`].
+    /// [`crate::access::TenantSession`].
     fn tenant_database(&self, placement: Placement) -> Sealed<'_, Self, Self::Sql>;
 
     /// The bucket of published releases.

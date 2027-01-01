@@ -12,10 +12,11 @@ use teigdeig_core::content::{self, FieldProblems, MAX_FIELDS_BYTES, Schema};
 use teigdeig_core::id::EntryId;
 use teigdeig_core::slug::Slug;
 
+use crate::access::TenantSession;
 use crate::error::{AppError, Conflict, Problems};
 use crate::list::Listed;
 use crate::ports::Ports;
-use crate::tenant_data::{EntryRecord, NewRevision, RevisionRecord, TenantData, TenantSession};
+use crate::tenant_data::{EntryRecord, NewRevision, RevisionRecord, TenantData};
 
 /// What an author gives to create an entry.
 #[derive(Debug, Clone, PartialEq)]
@@ -71,8 +72,7 @@ async fn detail<P: Ports>(
 
 /// Creates an entry with its first revision.
 pub async fn create_entry<P: Ports>(
-    ports: &P,
-    session: &TenantSession,
+    session: &TenantSession<'_, P>,
     new: NewEntry,
 ) -> Result<EntryDetail, AppError> {
     session.require(Permission::ContentWrite)?;
@@ -82,9 +82,10 @@ pub async fn create_entry<P: Ports>(
         .map_err(|error| AppError::Corrupt(format!("the identifier of a schema: {error}")))?;
     let fields = stored_fields(schema, &new.fields)?;
 
+    let ports = session.ports();
     let now = ports.now();
     let id = EntryId::from_parts(now, ports.random());
-    let data = TenantData::open(ports, session);
+    let data = TenantData::open(session);
     let first = NewRevision {
         schema_version: schema.version,
         fields: &fields,
@@ -113,14 +114,13 @@ pub async fn create_entry<P: Ports>(
 /// that is marked ready does not change: saving never changes what the next
 /// release contains.
 pub async fn save_revision<P: Ports>(
-    ports: &P,
-    session: &TenantSession,
+    session: &TenantSession<'_, P>,
     id: EntryId,
     based_on: u32,
     fields: &Map<String, Value>,
 ) -> Result<EntryDetail, AppError> {
     session.require(Permission::ContentWrite)?;
-    let data = TenantData::open(ports, session);
+    let data = TenantData::open(session);
     let entry = data.entry(id).await?.ok_or_else(AppError::not_found)?;
     // A new revision follows the newest version of the schema.
     let schema = content::latest(entry.schema.as_str())
@@ -156,7 +156,7 @@ pub async fn save_revision<P: Ports>(
         schema_version: schema.version,
         fields: &fields,
         author: session.principal(),
-        at: ports.now(),
+        at: session.ports().now(),
     };
     if !data.append_revision(id, based_on, revision).await? {
         // Somebody else saved between the reading and the writing.
@@ -180,13 +180,12 @@ pub async fn save_revision<P: Ports>(
 /// This changes nothing that the public sees. It decides what the next
 /// publication freezes.
 pub async fn mark_ready<P: Ports>(
-    ports: &P,
-    session: &TenantSession,
+    session: &TenantSession<'_, P>,
     id: EntryId,
     revision: Option<u32>,
 ) -> Result<EntryRecord, AppError> {
     session.require(Permission::ContentMarkReady)?;
-    let data = TenantData::open(ports, session);
+    let data = TenantData::open(session);
     let entry = data.entry(id).await?.ok_or_else(AppError::not_found)?;
     if let Some(number) = revision
         && (number < 1 || number > entry.head_revision)
@@ -196,7 +195,7 @@ pub async fn mark_ready<P: Ports>(
             "the entry has no such revision",
         ));
     }
-    if !data.mark_ready(id, revision, ports.now()).await? {
+    if !data.mark_ready(id, revision, session.ports().now()).await? {
         return Err(AppError::invalid(
             "revision",
             "the entry has no such revision",
@@ -207,13 +206,12 @@ pub async fn mark_ready<P: Ports>(
 
 /// An entry with its newest revision, or with the revision `number`.
 pub async fn entry<P: Ports>(
-    ports: &P,
-    session: &TenantSession,
+    session: &TenantSession<'_, P>,
     id: EntryId,
     number: Option<u32>,
 ) -> Result<EntryDetail, AppError> {
     session.require(Permission::ContentRead)?;
-    let data = TenantData::open(ports, session);
+    let data = TenantData::open(session);
     let entry = data.entry(id).await?.ok_or_else(AppError::not_found)?;
     let number = number.unwrap_or(entry.head_revision);
     let revision = data
@@ -225,9 +223,8 @@ pub async fn entry<P: Ports>(
 
 /// The entries of the session's tenant, newest first.
 pub async fn entries<P: Ports>(
-    ports: &P,
-    session: &TenantSession,
+    session: &TenantSession<'_, P>,
 ) -> Result<Listed<EntryRecord>, AppError> {
     session.require(Permission::ContentRead)?;
-    TenantData::open(ports, session).entries().await
+    TenantData::open(session).entries().await
 }

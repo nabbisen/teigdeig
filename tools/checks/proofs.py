@@ -6,7 +6,7 @@ crate that has it, and each is meant for one place. No compiler says so;
 this check does.
 
 * `authorize` makes the proof that a principal may act in a tenant. It is
-  named in `crates/app/src/control.rs` only, in the one function that reads
+  named in `crates/app/src/access.rs` only, in the one function that reads
   the membership from the registry and authorizes with what it read.
 * `authorize_operator` makes the proof that a request is the operator's. It
   is named in `crates/api/src/sign_in.rs` only, where a request signs in.
@@ -59,9 +59,9 @@ TEST_KIT = "crates/testkit/"
 RULES = (
     Rule(
         "authorize",
-        ("crates/core/src/authz.rs", "crates/app/src/control.rs"),
+        ("crates/core/src/authz.rs", "crates/app/src/access.rs"),
         True,
-        "the proof of access to a tenant is made where the membership was read: crates/app/src/control.rs",
+        "the proof of access to a tenant is made where the membership was read: crates/app/src/access.rs",
     ),
     Rule(
         "authorize_operator",

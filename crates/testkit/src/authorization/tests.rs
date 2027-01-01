@@ -1,16 +1,17 @@
 use std::collections::BTreeSet;
 
+use teigdeig_app::access::TenantSession;
 use teigdeig_app::authoring::{self, NewEntry};
 use teigdeig_app::control;
 use teigdeig_app::error::{AppError, Conflict};
 use teigdeig_app::publishing::{self, PublicationRequest};
-use teigdeig_app::tenant_data::TenantSession;
 use teigdeig_core::authz::{Permission, Refusal, Role, authorize_operator};
 use teigdeig_core::id::{EntryId, PublicationId};
 
 use crate::faults::FaultMode;
 use crate::fixture::{Parcel, Stage, article_fields, key, slug};
 use crate::run;
+use crate::world::World;
 
 /// Every use case that a member can call, with the permission that it is
 /// documented to need.
@@ -65,15 +66,11 @@ fn prepare_for(stage: &Stage, name: &str) -> Prepared {
                 .is_err()
         );
         assert!(stage.world.faults.disarm());
-        prepared.publication = run(publishing::publications(
-            &*stage.world,
-            &owner,
-            prepared.parcel.site.id,
-        ))
-        .unwrap()
-        .items
-        .remove(0)
-        .id;
+        prepared.publication = run(publishing::publications(&owner, prepared.parcel.site.id))
+            .unwrap()
+            .items
+            .remove(0)
+            .id;
     }
     prepared
 }
@@ -83,10 +80,9 @@ fn prepare_for(stage: &Stage, name: &str) -> Prepared {
 fn call(
     stage: &Stage,
     prepared: &Prepared,
-    session: &TenantSession,
+    session: &TenantSession<'_, World>,
     name: &str,
 ) -> Result<(), AppError> {
-    let world = &*stage.world;
     let Prepared {
         parcel,
         entry,
@@ -94,22 +90,15 @@ fn call(
     } = prepared;
     let site = parcel.site.id;
     match name {
-        "overview" => run(control::overview(world, session)).map(drop),
-        "members" => run(control::members(world, session)).map(drop),
+        "overview" => run(control::overview(session)).map(drop),
+        "members" => run(control::members(session)).map(drop),
         "set member" => {
             let principal = stage.principal("A newcomer");
-            run(control::set_tenant_member(
-                world,
-                session,
-                principal,
-                Role::Viewer,
-            ))
-            .map(drop)
+            run(control::set_tenant_member(session, principal, Role::Viewer)).map(drop)
         }
-        "list entries" => run(authoring::entries(world, session)).map(drop),
-        "read entry" => run(authoring::entry(world, session, *entry, None)).map(drop),
+        "list entries" => run(authoring::entries(session)).map(drop),
+        "read entry" => run(authoring::entry(session, *entry, None)).map(drop),
         "create entry" => run(authoring::create_entry(
-            world,
             session,
             NewEntry {
                 schema: "article".into(),
@@ -119,26 +108,24 @@ fn call(
         ))
         .map(drop),
         "save revision" => run(authoring::save_revision(
-            world,
             session,
             *entry,
             1,
             &article_fields("Rye"),
         ))
         .map(drop),
-        "mark ready" => run(authoring::mark_ready(world, session, *entry, None)).map(drop),
+        "mark ready" => run(authoring::mark_ready(session, *entry, None)).map(drop),
         "request publication" => run(publishing::request(
-            world,
             session,
             site,
             PublicationRequest::Publish,
             key("next"),
         ))
         .map(drop),
-        "abandon publication" => run(publishing::abandon(world, session, *publication)).map(drop),
-        "read publication" => run(publishing::publication(world, session, *publication)).map(drop),
-        "list publications" => run(publishing::publications(world, session, site)).map(drop),
-        "list releases" => run(publishing::releases(world, session, site)).map(drop),
+        "abandon publication" => run(publishing::abandon(session, *publication)).map(drop),
+        "read publication" => run(publishing::publication(session, *publication)).map(drop),
+        "list publications" => run(publishing::publications(session, site)).map(drop),
+        "list releases" => run(publishing::releases(session, site)).map(drop),
         other => panic!("no such use case: {other}"),
     }
 }
@@ -247,7 +234,7 @@ fn the_permissions_that_a_member_is_shown_are_the_ones_that_work() {
                     .unwrap();
             }
             let session = stage.session(member, prepared.parcel.tenant.id);
-            let shown: BTreeSet<&str> = match run(control::overview(&*stage.world, &session)) {
+            let shown: BTreeSet<&str> = match run(control::overview(&session)) {
                 Ok(overview) => {
                     assert_eq!(overview.role, role);
                     overview
@@ -299,7 +286,6 @@ fn a_role_changes_with_the_next_session() {
     assert!(call(&stage, &prepared, &viewer, "save revision").is_err());
 
     run(control::set_tenant_member(
-        &*stage.world,
         &owner,
         viewer.principal(),
         Role::Editor,
@@ -313,12 +299,10 @@ fn a_role_changes_with_the_next_session() {
 fn a_tenant_keeps_an_owner() {
     let stage = Stage::new();
     let parcel = stage.parcel("north");
-    let world = &*stage.world;
     let owner = stage.owner(&parcel);
 
     // The only owner cannot stop being one.
     let alone = run(control::set_tenant_member(
-        world,
         &owner,
         parcel.owner,
         Role::Editor,
@@ -329,7 +313,6 @@ fn a_tenant_keeps_an_owner() {
     // With a second owner, the first can.
     let second = stage.member(&parcel, Role::Owner);
     run(control::set_tenant_member(
-        world,
         &owner,
         parcel.owner,
         Role::Editor,
@@ -344,7 +327,6 @@ fn a_tenant_keeps_an_owner() {
     );
     // And now the second is the only one.
     let alone = run(control::set_tenant_member(
-        world,
         &second,
         second.principal(),
         Role::Viewer,
@@ -359,12 +341,7 @@ fn a_member_must_be_a_principal_that_exists() {
     let owner = stage.owner(&parcel);
     let nobody =
         teigdeig_core::id::PrincipalId::from_parts(teigdeig_core::time::Timestamp::EPOCH, 99);
-    let refused = run(control::set_tenant_member(
-        &*stage.world,
-        &owner,
-        nobody,
-        Role::Viewer,
-    ));
+    let refused = run(control::set_tenant_member(&owner, nobody, Role::Viewer));
     assert!(matches!(refused, Err(AppError::Invalid(_))), "{refused:?}");
 }
 

@@ -1,8 +1,9 @@
 use serde_json::json;
+use teigdeig_app::access::TenantSession;
 use teigdeig_app::authoring::{self, NewEntry};
 use teigdeig_app::error::{AppError, Conflict};
 use teigdeig_app::publishing::{self, PublicationRequest};
-use teigdeig_app::tenant_data::{PublicationRecord, TenantSession};
+use teigdeig_app::tenant_data::PublicationRecord;
 use teigdeig_core::publication::{FailureCode, PublicationKind, PublicationState};
 use teigdeig_core::release::{MAX_DOCUMENTS, MAX_RELEASE_BYTES, Manifest, keys};
 use teigdeig_core::time::Timestamp;
@@ -12,6 +13,7 @@ use crate::bucket::Held;
 use crate::faults::FaultMode;
 use crate::fixture::{Parcel, Public, Stage, slug};
 use crate::run;
+use crate::world::World;
 
 const INDEX: &str = "/content/v0/index.json";
 
@@ -25,7 +27,7 @@ fn paths(public: &Public) -> Vec<&str> {
 
 fn request(
     stage: &Stage,
-    session: &TenantSession,
+    session: &TenantSession<'_, World>,
     parcel: &Parcel,
     what: PublicationRequest,
     with: &str,
@@ -36,24 +38,18 @@ fn request(
 }
 
 /// The publications of a site, newest first.
-fn publications(stage: &Stage, session: &TenantSession, parcel: &Parcel) -> Vec<PublicationRecord> {
-    let listed = run(publishing::publications(
-        &*stage.world,
-        session,
-        parcel.site.id,
-    ))
-    .unwrap();
+fn publications(session: &TenantSession<'_, World>, parcel: &Parcel) -> Vec<PublicationRecord> {
+    let listed = run(publishing::publications(session, parcel.site.id)).unwrap();
     assert!(listed.complete);
     listed.items
 }
 
 /// The releases of a site, newest first.
 fn releases(
-    stage: &Stage,
-    session: &TenantSession,
+    session: &TenantSession<'_, World>,
     parcel: &Parcel,
 ) -> Vec<teigdeig_app::tenant_data::ReleaseRecord> {
-    let listed = run(publishing::releases(&*stage.world, session, parcel.site.id)).unwrap();
+    let listed = run(publishing::releases(session, parcel.site.id)).unwrap();
     assert!(listed.complete);
     listed.items
 }
@@ -61,9 +57,9 @@ fn releases(
 /// What must hold whatever happened: a publication that failed did not
 /// become public. "Failed" says that the site serves what it served before,
 /// so the pointer never names the release of a publish that failed.
-fn nothing_failed_is_public(stage: &Stage, session: &TenantSession, parcel: &Parcel) {
+fn nothing_failed_is_public(stage: &Stage, session: &TenantSession<'_, World>, parcel: &Parcel) {
     let active = stage.pointer(parcel).active.map(|active| active.release);
-    for publication in publications(stage, session, parcel) {
+    for publication in publications(session, parcel) {
         if publication.state == PublicationState::Failed
             && publication.kind == PublicationKind::Publish
         {
@@ -307,7 +303,6 @@ fn a_key_names_one_request() {
 fn a_site_has_one_publication_at_a_time_and_it_can_be_given_up() {
     let stage = Stage::new();
     let parcel = stage.parcel("north");
-    let world = &*stage.world;
     let owner = stage.owner(&parcel);
     stage.ready_article(&owner, "bread", "Bread");
 
@@ -323,11 +318,11 @@ fn a_site_has_one_publication_at_a_time_and_it_can_be_given_up() {
     let AppError::Conflict(Conflict::PublicationInProgress { publication: stuck }) = blocked else {
         panic!("{blocked:?}");
     };
-    let open = run(publishing::publication(world, &owner, stuck)).unwrap();
+    let open = run(publishing::publication(&owner, stuck)).unwrap();
     assert_eq!(open.state, PublicationState::Uploading);
 
     // Giving it up ends it as failed, and the site is free.
-    let given_up = run(publishing::abandon(world, &owner, stuck)).unwrap();
+    let given_up = run(publishing::abandon(&owner, stuck)).unwrap();
     assert_eq!(failure(&given_up), Some(FailureCode::Abandoned));
     assert!(stage.public(&parcel).is_empty());
     // Its key still names it: the request, made again, does not start over.
@@ -336,10 +331,7 @@ fn a_site_has_one_publication_at_a_time_and_it_can_be_given_up() {
         given_up
     );
     // Giving up twice is the same as once.
-    assert_eq!(
-        run(publishing::abandon(world, &owner, stuck)).unwrap(),
-        given_up
-    );
+    assert_eq!(run(publishing::abandon(&owner, stuck)).unwrap(), given_up);
 
     stage.publish(&owner, &parcel, "next");
     assert_eq!(stage.title(&parcel, "bread").as_deref(), Some("Bread"));
@@ -349,7 +341,6 @@ fn a_site_has_one_publication_at_a_time_and_it_can_be_given_up() {
 fn a_publication_that_began_to_activate_can_only_be_finished() {
     let stage = Stage::new();
     let parcel = stage.parcel("north");
-    let world = &*stage.world;
     let owner = stage.owner(&parcel);
     stage.ready_article(&owner, "bread", "Bread");
 
@@ -361,11 +352,11 @@ fn a_publication_that_began_to_activate_can_only_be_finished() {
         .arm_named("bucket.replace", FaultMode::After);
     assert!(stage.try_publish(&owner, &parcel, "first").is_err());
     assert!(stage.world.faults.disarm());
-    let open = publications(&stage, &owner, &parcel).remove(0);
+    let open = publications(&owner, &parcel).remove(0);
     assert_eq!(open.state, PublicationState::Activating);
     assert_eq!(stage.title(&parcel, "bread").as_deref(), Some("Bread"));
 
-    let refused = run(publishing::abandon(world, &owner, open.id)).unwrap_err();
+    let refused = run(publishing::abandon(&owner, open.id)).unwrap_err();
     assert_eq!(refused, AppError::Conflict(Conflict::ActivationStarted));
 
     let finished = stage.publish(&owner, &parcel, "first");
@@ -373,10 +364,10 @@ fn a_publication_that_began_to_activate_can_only_be_finished() {
     assert_eq!(stage.pointer(&parcel).generation, 1);
     // What is published is not given up either, and asking says so: an
     // answer that passed for "given up" would be read as "not public".
-    let refused = run(publishing::abandon(world, &owner, open.id)).unwrap_err();
+    let refused = run(publishing::abandon(&owner, open.id)).unwrap_err();
     assert_eq!(refused, AppError::Conflict(Conflict::AlreadyPublished));
     assert_eq!(
-        run(publishing::publication(world, &owner, open.id)).unwrap(),
+        run(publishing::publication(&owner, open.id)).unwrap(),
         finished
     );
     assert_eq!(stage.title(&parcel, "bread").as_deref(), Some("Bread"));
@@ -386,7 +377,7 @@ fn a_publication_that_began_to_activate_can_only_be_finished() {
 
 /// A site with a first release, and changes that a second publication will
 /// make public: one entry revised, one withdrawn, one new.
-fn second_is_due(stage: &Stage) -> (Parcel, TenantSession) {
+fn second_is_due(stage: &Stage) -> (Parcel, TenantSession<'_, World>) {
     let parcel = stage.parcel("north");
     let owner = stage.owner(&parcel);
     let bread = stage.ready_article(&owner, "bread", "Bread");
@@ -400,9 +391,9 @@ fn second_is_due(stage: &Stage) -> (Parcel, TenantSession) {
 }
 
 /// What a scenario asks for, and what the site is like when it is done.
-struct Due {
+struct Due<'a> {
     parcel: Parcel,
-    session: TenantSession,
+    session: TenantSession<'a, World>,
     what: PublicationRequest,
     generation: u64,
     releases: usize,
@@ -413,7 +404,7 @@ struct Due {
 /// makes and in both ways, each time in a new and identical world. Whatever
 /// fails, the public sees the old state or the new one and never a mixture,
 /// and the same request, made again, finishes the publication exactly once.
-fn stopping_anywhere(scenario: impl Fn(&Stage) -> Due) {
+fn stopping_anywhere(scenario: impl for<'a> Fn(&'a Stage) -> Due<'a>) {
     let clean = Stage::new();
     let due = scenario(&clean);
     let before = clean.public(&due.parcel);
@@ -458,11 +449,11 @@ fn stopping_anywhere(scenario: impl Fn(&Stage) -> Due) {
                 finished.release
             );
             assert_eq!(
-                releases(&stage, &due.session, &due.parcel).len(),
+                releases(&due.session, &due.parcel).len(),
                 due.releases,
                 "{context}"
             );
-            let all = publications(&stage, &due.session, &due.parcel);
+            let all = publications(&due.session, &due.parcel);
             assert_eq!(all.len(), due.publications, "{context}");
             assert!(all.iter().all(|publication| publication.state.is_final()));
             nothing_failed_is_public(&stage, &due.session, &due.parcel);
@@ -516,7 +507,7 @@ fn a_reactivation_that_stops_anywhere_changes_nothing_or_everything() {
     stopping_anywhere(|stage| {
         let (parcel, session) = second_is_due(stage);
         stage.publish(&session, &parcel, "second");
-        let first = releases(stage, &session, &parcel).remove(1);
+        let first = releases(&session, &parcel).remove(1);
         Due {
             parcel,
             session,
@@ -537,7 +528,7 @@ fn an_earlier_release_can_be_served_again() {
     let old = stage.public(&parcel);
     let second = stage.publish(&owner, &parcel, "second");
     let new = stage.public(&parcel);
-    let first = releases(&stage, &owner, &parcel).remove(1);
+    let first = releases(&owner, &parcel).remove(1);
     assert_ne!(first.id, second.release);
 
     let back = request(
@@ -559,7 +550,7 @@ fn an_earlier_release_can_be_served_again() {
     assert_eq!(stage.public(&parcel), old);
     assert_eq!(stage.pointer(&parcel).generation, 3);
     // Going back makes no release: it serves one.
-    assert_eq!(releases(&stage, &owner, &parcel).len(), 2);
+    assert_eq!(releases(&owner, &parcel).len(), 2);
     // What is marked ready did not go back with the site.
     assert_eq!(stage.title(&parcel, "bread").as_deref(), Some("Bread"));
 
@@ -657,7 +648,7 @@ fn a_writer_that_was_delayed_cannot_move_a_site_back() {
         let pointer = stage.pointer(&parcel);
         assert_eq!(pointer.generation, 3, "{moment:?}");
         assert_ne!(pointer.active.unwrap().release, late.release);
-        assert_eq!(releases(&stage, &owner, &parcel).len(), 3);
+        assert_eq!(releases(&owner, &parcel).len(), 3);
     }
 }
 
@@ -676,7 +667,7 @@ fn two_writers_of_one_publication_activate_it_once() {
         let pointer = stage.pointer(&parcel);
         assert_eq!(pointer.generation, 2, "{moment:?}");
         assert_eq!(pointer.active.unwrap().release, published.release);
-        assert_eq!(releases(&stage, &owner, &parcel).len(), 2);
+        assert_eq!(releases(&owner, &parcel).len(), 2);
     }
 }
 
@@ -766,7 +757,7 @@ fn the_database_keeps_one_open_publication_for_a_site() {
 fn stopped_before_verifying(
     stage: &Stage,
     parcel: &Parcel,
-    owner: &TenantSession,
+    owner: &TenantSession<'_, World>,
 ) -> PublicationRecord {
     stage
         .world
@@ -774,7 +765,7 @@ fn stopped_before_verifying(
         .arm_named("bucket.get", FaultMode::Before);
     assert!(stage.try_publish(owner, parcel, "second").is_err());
     assert!(stage.world.faults.disarm());
-    let open = publications(stage, owner, parcel).remove(0);
+    let open = publications(owner, parcel).remove(0);
     assert_eq!(open.state, PublicationState::Verifying);
     open
 }
@@ -819,7 +810,7 @@ fn a_release_that_does_not_verify_is_never_served() {
         assert_eq!(failure(&failed), Some(FailureCode::IntegrityMismatch));
         assert_eq!(stage.public(&parcel), before);
         assert_eq!(stage.pointer(&parcel).generation, 1);
-        assert_eq!(releases(&stage, &owner, &parcel).len(), 1);
+        assert_eq!(releases(&owner, &parcel).len(), 1);
 
         // While the object is damaged, a publication that needs it fails
         // too: an object is never overwritten. Repaired, it goes through.
@@ -863,13 +854,12 @@ fn a_document_with_another_digest_fails_verification() {
 fn a_damaged_release_cannot_be_served_again() {
     let stage = Stage::new();
     let (parcel, owner) = second_is_due(&stage);
-    let world = &*stage.world;
     let second = stage.publish(&owner, &parcel, "second");
-    let first = releases(&stage, &owner, &parcel).remove(1);
+    let first = releases(&owner, &parcel).remove(1);
     let public = stage.public(&parcel);
 
     // One document of the first release is lost.
-    let publication = run(publishing::publication(world, &owner, first.publication)).unwrap();
+    let publication = run(publishing::publication(&owner, first.publication)).unwrap();
     stage
         .world
         .bucket
@@ -927,7 +917,7 @@ fn a_release_has_a_largest_size() {
         );
     }
     let full = stage.publish(&owner, &parcel, "full");
-    let release = releases(&stage, &owner, &parcel).remove(0);
+    let release = releases(&owner, &parcel).remove(0);
     assert_eq!(
         (release.id, release.documents as usize),
         (full.release, MAX_DOCUMENTS)
@@ -1004,7 +994,7 @@ fn a_publication_whose_pointer_is_written_never_ends_as_failed() {
     );
     assert_eq!(stage.pointer(&parcel).active.unwrap().release, late.release);
     nothing_failed_is_public(&stage, &owner, &parcel);
-    assert_eq!(releases(&stage, &owner, &parcel).len(), 2);
+    assert_eq!(releases(&owner, &parcel).len(), 2);
 
     // The damage is real, and the public path says so until it is mended.
     assert_eq!(stage.ask(parcel.host.as_str(), INDEX).status, 503);
@@ -1055,7 +1045,7 @@ fn a_publication_that_is_given_up_under_a_writer_stays_given_up() {
         .bucket
         .before_next(Held::Get, &manifest, move || {
             let owner = other.owner(&site);
-            let given_up = run(publishing::abandon(&*other.world, &owner, open.id)).unwrap();
+            let given_up = run(publishing::abandon(&owner, open.id)).unwrap();
             assert_eq!(failure(&given_up), Some(FailureCode::Abandoned));
         });
 
@@ -1063,7 +1053,7 @@ fn a_publication_that_is_given_up_under_a_writer_stays_given_up() {
     assert_eq!(failure(&late), Some(FailureCode::Abandoned));
     assert_eq!(stage.public(&parcel), before);
     assert_eq!(stage.pointer(&parcel).generation, 1);
-    assert_eq!(releases(&stage, &owner, &parcel).len(), 1);
+    assert_eq!(releases(&owner, &parcel).len(), 1);
 }
 
 #[test]
@@ -1072,7 +1062,7 @@ fn a_reactivation_that_was_delayed_cannot_move_a_site_back() {
         let stage = Stage::new();
         let (parcel, owner) = second_is_due(&stage);
         stage.publish(&owner, &parcel, "second");
-        let first = releases(&stage, &owner, &parcel).remove(1);
+        let first = releases(&owner, &parcel).remove(1);
 
         let (other, site) = (stage.clone(), parcel.clone());
         let pointer = keys::pointer(parcel.tenant.id, parcel.site.id);
@@ -1141,7 +1131,7 @@ fn a_pointer_that_keeps_changing_stops_the_request_and_not_the_publication() {
     );
     // The writer gave up after three tries and wrote nothing.
     assert_eq!(stage.pointer(&parcel).generation, 4);
-    let open = publications(&stage, &owner, &parcel).remove(0);
+    let open = publications(&owner, &parcel).remove(0);
     assert_eq!(open.state, PublicationState::Activating);
     assert_eq!(stage.title(&parcel, "cake"), None);
 
@@ -1188,7 +1178,7 @@ fn a_request_says_whether_it_made_its_publication() {
         .unwrap();
     assert!(!continued.made);
     assert_eq!(continued.publication.state, PublicationState::Published);
-    assert_eq!(publications(&stage, &owner, &parcel).len(), 2);
+    assert_eq!(publications(&owner, &parcel).len(), 2);
 }
 
 #[test]
@@ -1275,7 +1265,6 @@ fn a_publication_that_is_too_large_fails_without_reading_its_inputs() {
             panic!("an object");
         };
         let entry = run(authoring::create_entry(
-            &*stage.world,
             &owner,
             NewEntry {
                 schema: "article".into(),
@@ -1300,10 +1289,7 @@ fn a_publication_that_is_too_large_fails_without_reading_its_inputs() {
     assert!(stage.public(&parcel).is_empty());
 
     // One entry fewer is ready, and the release fits.
-    let last = run(authoring::entries(&*stage.world, &owner))
-        .unwrap()
-        .items
-        .remove(0);
+    let last = run(authoring::entries(&owner)).unwrap().items.remove(0);
     stage.ready(&owner, last.id, None);
     stage.publish(&owner, &parcel, "fits");
     assert_eq!(stage.public(&parcel).len(), entries);
@@ -1355,7 +1341,7 @@ fn the_same_request_twice_at_once_is_one_publication() {
         .unwrap();
     assert!(!second.made);
     assert_eq!(second.publication.state, PublicationState::Published);
-    assert_eq!(publications(&stage, &owner, &parcel).len(), 1);
+    assert_eq!(publications(&owner, &parcel).len(), 1);
     assert_eq!(stage.pointer(&parcel).generation, 1);
 }
 
@@ -1363,7 +1349,7 @@ fn the_same_request_twice_at_once_is_one_publication() {
 fn a_key_that_another_request_took_in_the_same_moment_is_refused() {
     let stage = Stage::new();
     let (parcel, owner) = second_is_due(&stage);
-    let first = releases(&stage, &owner, &parcel).remove(0);
+    let first = releases(&owner, &parcel).remove(0);
 
     let (other, site) = (stage.clone(), parcel.clone());
     stage
@@ -1411,7 +1397,7 @@ fn a_request_that_meets_another_publication_is_told_which() {
     let refused = stage
         .request(&owner, &parcel, PublicationRequest::Publish, "ours")
         .unwrap_err();
-    let open = publications(&stage, &owner, &parcel).remove(0);
+    let open = publications(&owner, &parcel).remove(0);
     assert_eq!(
         refused,
         AppError::Conflict(Conflict::PublicationInProgress {
@@ -1419,7 +1405,7 @@ fn a_request_that_meets_another_publication_is_told_which() {
         })
     );
     assert_eq!(open.key.as_str(), "theirs");
-    assert_eq!(publications(&stage, &owner, &parcel).len(), 2);
+    assert_eq!(publications(&owner, &parcel).len(), 2);
 }
 
 #[test]

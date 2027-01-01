@@ -102,9 +102,9 @@ fn one_journey_runs_every_statement() {
     let parcel = stage.parcel("north");
     let owner = stage.owner(&parcel);
     stage.member(&parcel, Role::Editor);
-    run(control::members(world, &owner)).unwrap();
+    run(control::members(&owner)).unwrap();
     run(control::tenants_of(world, parcel.owner)).unwrap();
-    run(control::overview(world, &owner)).unwrap();
+    run(control::overview(&owner)).unwrap();
     // The same binding again finds the hostname held, by the same site.
     run(control::bind_hostname(
         world,
@@ -123,13 +123,13 @@ fn one_journey_runs_every_statement() {
     stage.ready(&owner, entry, Some(2));
     stage.ready(&owner, entry, None);
     stage.ready(&owner, entry, Some(2));
-    run(authoring::entries(world, &owner)).unwrap();
-    run(authoring::entry(world, &owner, entry, None)).unwrap();
+    run(authoring::entries(&owner)).unwrap();
+    run(authoring::entry(&owner, entry, None)).unwrap();
 
     let first = stage.publish(&owner, &parcel, "first");
-    run(publishing::publication(world, &owner, first.id)).unwrap();
-    run(publishing::publications(world, &owner, parcel.site.id)).unwrap();
-    run(publishing::releases(world, &owner, parcel.site.id)).unwrap();
+    run(publishing::publication(&owner, first.id)).unwrap();
+    run(publishing::publications(&owner, parcel.site.id)).unwrap();
+    run(publishing::releases(&owner, parcel.site.id)).unwrap();
 
     // A publication that stops and is given up.
     stage
@@ -142,7 +142,7 @@ fn one_journey_runs_every_statement() {
     let AppError::Conflict(Conflict::PublicationInProgress { publication: stuck }) = blocked else {
         panic!("{blocked:?}");
     };
-    run(publishing::abandon(world, &owner, stuck)).unwrap();
+    run(publishing::abandon(&owner, stuck)).unwrap();
 
     // A reactivation that fails: the manifest of the release is damaged.
     let manifest = keys::manifest(parcel.tenant.id, parcel.site.id, first.release);

@@ -228,7 +228,7 @@ class Proofs(Planted):
             "crates/core/Cargo.toml": '[package]\nname = "core"\n\n[lints]\nworkspace = true\n',
             "crates/core/src/authz.rs": "pub fn authorize() {}\npub fn authorize_operator() {}\n\n#[cfg(test)]\nmod tests;\n",
             "crates/core/src/authz/tests.rs": "fn proves() {\n    authorize();\n    authorize_operator();\n}\n",
-            "crates/app/src/control.rs": "use teigdeig_core::authz::authorize;\nfn open() {\n    authorize();\n}\n",
+            "crates/app/src/access.rs": "use teigdeig_core::authz::authorize;\nfn open() {\n    authorize();\n}\n",
             "crates/app/src/authoring.rs": (
                 "/// Takes what [`authorize`] made.\n// authorize_operator, execute_text\nfn save() {}\n"
                 "#[cfg(test)]\nmod tests;\n"

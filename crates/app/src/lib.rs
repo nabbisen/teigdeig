@@ -9,7 +9,7 @@
 //! | Module | What it holds |
 //! |---|---|
 //! | [`ports`] | The traits that the platform implements |
-//! | [`access`] | The seal in which a store comes out of the ports |
+//! | [`access`] | What gives access: the seal of a store, and a session |
 //! | [`error`] | What a use case can fail with |
 //! | [`statements`] | Every SQL statement of the system, in one catalogue |
 //! | [`list`] | Lists that say whether they are complete |
@@ -28,8 +28,8 @@
 //!   of its own choice;
 //! - open an [`access::Sealed`], and so reach into a store of the ports;
 //! - hand out, as a store of its own ports, a seal that other ports made;
-//! - make a [`tenant_data::TenantSession`], which is what opens the data of
-//!   a tenant, in any way but [`control::open_session`].
+//! - make a [`access::TenantSession`], which is what opens the data of a
+//!   tenant, in any way but [`access::open_session`].
 //!
 //! The test kit has each of these attempts as an example, which the compiler
 //! has to refuse (`crates/testkit/examples`).

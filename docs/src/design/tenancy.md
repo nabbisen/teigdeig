@@ -29,7 +29,7 @@ open_session(principal, tenant)
                                        ── no row ─────────┐
     core: authorize(tenant, state, principal, membership) ├─► refused: not found
         the membership is for this tenant and principal?  ┘
-    └─► TenantSession { proof of access, placement }
+    └─► TenantSession { the ports, proof of access, placement }
 ```
 
 - **One statement decides.** The tenant, its state and the membership are
@@ -40,20 +40,21 @@ open_session(principal, tenant)
 - `TenantAccess`, the proof, has private fields and one constructor:
   `authorize`. A value of the type exists only where the check was made.
 - `TenantSession` wraps the proof together with where the tenant's data
-  lives. It is made by `open_session` and nowhere else.
+  lives and with the ports whose registry was asked. It is made by
+  `open_session` and nowhere else.
 - The handle on a tenant's data, `TenantData`, can only be opened with a
   session, and is private to the crate of the use cases.
-- Every use case takes a session and begins by asking it for a permission:
-  `session.require(Permission::ContentWrite)?`.
+- Every use case of a tenant takes a session and no ports beside it, and
+  begins by asking the session for a permission:
+  `session.require(Permission::ContentWrite)?`. It reaches the stores of
+  the session's ports, and no others.
 
-> **Known gap, found by the first reading of the foundation.** The first
-> row of the table below holds against code that only *uses* the ports. A
-> crate that *implements* them can get a session that no check on the real
-> stores made, and reach a tenant's data with it through a use case. No
-> request can do that; code that passed review could. [RFC 003](https://github.com/nabbisen/teigdeig/blob/main/rfcs/accepted/003-the-foundation-corrected.md) corrects it:
-> the stores come out of the ports sealed, and a session does not carry
-> its ports yet. Until it does, the search of the `policy` gate that is
-> described below the table is also weaker than it says.
+> **Known gap, found by the first reading of the foundation.** The
+> operator's proof is not yet kept as a tenant's session is: the function
+> that makes it is public, and only the search of the `policy` gate that is
+> described below the table holds where it is called. No request can make
+> use of that; code that passed review could. [RFC 003](https://github.com/nabbisen/teigdeig/blob/main/rfcs/accepted/003-the-foundation-corrected.md) corrects it; that
+> part is not built yet.
 
 A function that did not authorize has no session, so it cannot open a
 tenant's data, and the compiler says so. Four things are kept shut by
@@ -61,15 +62,15 @@ types, each with examples that must not compile and that the tests keep:
 
 | What cannot be written | Because |
 |---|---|
-| A session that no check made | Its constructor is private to the crate of the use cases |
+| A session that no check made | Its fields are private to one module of the crate of the use cases |
 | A store reached into by a handler or an adapter | It comes out of the ports sealed, and only the crate of the use cases opens a seal |
 | A store of other ports handed out as one's own | A seal names in its type the ports that made it |
 | A statement made from text | A statement is a value that only the catalogue makes |
 
 Behind the types there is a net: the `policy` gate searches the sources
-and fails when `authorize` is called anywhere but in `open_session`, when
-the operator's proof is made anywhere but in the sign-in, or when SQL is
-run as text anywhere above the adapter. What neither the compiler nor that
+and fails when `authorize` is named anywhere but in the module of
+`open_session`, when the operator's proof is made anywhere but in the
+sign-in, or when SQL is run as text anywhere above the adapter. What neither the compiler nor that
 search can see — that a use case asks for the *right* permission — is
 checked by a test that walks every operation of the interface with every
 role and compares the answers with the table of permissions.

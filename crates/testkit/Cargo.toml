@@ -28,7 +28,7 @@ teigdeig-api.workspace = true
 compile-fail = []
 
 [[example]]
-name = "session_without_membership"
+name = "tenant_session_from_parts"
 required-features = ["compile-fail"]
 
 [[example]]

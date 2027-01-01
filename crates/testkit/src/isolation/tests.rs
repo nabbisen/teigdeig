@@ -49,18 +49,13 @@ fn work(stage: &Stage, parcel: &Parcel, round: &str) {
             &format!("again-{round}"),
         )
         .unwrap();
-    run(authoring::entries(&*stage.world, &owner)).unwrap();
-    run(authoring::entry(&*stage.world, &owner, entry, Some(1))).unwrap();
-    run(publishing::releases(&*stage.world, &owner, parcel.site.id)).unwrap();
-    run(publishing::publications(
-        &*stage.world,
-        &owner,
-        parcel.site.id,
-    ))
-    .unwrap();
-    run(publishing::publication(&*stage.world, &owner, published.id)).unwrap();
-    run(control::overview(&*stage.world, &owner)).unwrap();
-    run(control::members(&*stage.world, &owner)).unwrap();
+    run(authoring::entries(&owner)).unwrap();
+    run(authoring::entry(&owner, entry, Some(1))).unwrap();
+    run(publishing::releases(&owner, parcel.site.id)).unwrap();
+    run(publishing::publications(&owner, parcel.site.id)).unwrap();
+    run(publishing::publication(&owner, published.id)).unwrap();
+    run(control::overview(&owner)).unwrap();
+    run(control::members(&owner)).unwrap();
 }
 
 #[test]
@@ -125,15 +120,12 @@ fn the_identifiers_of_another_tenant_find_nothing() {
     let (north, south) = two_parcels(&stage);
     let world = &*stage.world;
     let theirs = stage.owner(&south);
-    let their_entry = run(authoring::entries(world, &theirs))
+    let their_entry = run(authoring::entries(&theirs)).unwrap().items.remove(0);
+    let their_publication = run(publishing::publications(&theirs, south.site.id))
         .unwrap()
         .items
         .remove(0);
-    let their_publication = run(publishing::publications(world, &theirs, south.site.id))
-        .unwrap()
-        .items
-        .remove(0);
-    let their_release = run(publishing::releases(world, &theirs, south.site.id))
+    let their_release = run(publishing::releases(&theirs, south.site.id))
         .unwrap()
         .items
         .remove(0);
@@ -142,12 +134,11 @@ fn the_identifiers_of_another_tenant_find_nothing() {
     let me = stage.owner(&north);
 
     assert_eq!(
-        run(authoring::entry(world, &me, their_entry.id, None)).unwrap_err(),
+        run(authoring::entry(&me, their_entry.id, None)).unwrap_err(),
         NOT_FOUND
     );
     assert_eq!(
         run(authoring::save_revision(
-            world,
             &me,
             their_entry.id,
             1,
@@ -157,32 +148,31 @@ fn the_identifiers_of_another_tenant_find_nothing() {
         NOT_FOUND
     );
     assert_eq!(
-        run(authoring::mark_ready(world, &me, their_entry.id, None)).unwrap_err(),
+        run(authoring::mark_ready(&me, their_entry.id, None)).unwrap_err(),
         NOT_FOUND
     );
     assert_eq!(
-        run(authoring::mark_ready(world, &me, their_entry.id, Some(1))).unwrap_err(),
+        run(authoring::mark_ready(&me, their_entry.id, Some(1))).unwrap_err(),
         NOT_FOUND
     );
     assert_eq!(
-        run(publishing::publication(world, &me, their_publication.id)).unwrap_err(),
+        run(publishing::publication(&me, their_publication.id)).unwrap_err(),
         NOT_FOUND
     );
     assert_eq!(
-        run(publishing::abandon(world, &me, their_publication.id)).unwrap_err(),
+        run(publishing::abandon(&me, their_publication.id)).unwrap_err(),
         NOT_FOUND
     );
     assert_eq!(
-        run(publishing::releases(world, &me, south.site.id)).unwrap_err(),
+        run(publishing::releases(&me, south.site.id)).unwrap_err(),
         NOT_FOUND
     );
     assert_eq!(
-        run(publishing::publications(world, &me, south.site.id)).unwrap_err(),
+        run(publishing::publications(&me, south.site.id)).unwrap_err(),
         NOT_FOUND
     );
     assert_eq!(
         run(publishing::request(
-            world,
             &me,
             south.site.id,
             PublicationRequest::Publish,
@@ -193,7 +183,6 @@ fn the_identifiers_of_another_tenant_find_nothing() {
     );
     // A release of another tenant cannot be served on one's own site.
     let borrowed = run(publishing::request(
-        world,
         &me,
         north.site.id,
         PublicationRequest::Reactivate(their_release.id),
@@ -508,15 +497,12 @@ fn a_row_of_one_tenant_cannot_reference_a_row_of_another() {
     let stage = Stage::new();
     let (north, south) = two_parcels(&stage);
     let entry_of = |parcel: &Parcel| {
-        run(authoring::entries(&*stage.world, &stage.owner(parcel)))
-            .unwrap()
-            .items[0]
+        run(authoring::entries(&stage.owner(parcel))).unwrap().items[0]
             .id
             .to_string()
     };
     let publication_of = |parcel: &Parcel| {
         run(publishing::publications(
-            &*stage.world,
             &stage.owner(parcel),
             parcel.site.id,
         ))
@@ -700,7 +686,6 @@ fn recorded_journey() -> (String, Vec<Executed>) {
     stage.ready(&owner, extra, None);
     assert!(
         run(authoring::save_revision(
-            &*stage.world,
             &owner,
             extra,
             1,
@@ -720,15 +705,11 @@ fn recorded_journey() -> (String, Vec<Executed>) {
         stage.try_publish(&owner, &north, "blocked"),
         Err(AppError::Conflict(Conflict::PublicationInProgress { .. }))
     ));
-    let mut all = run(publishing::publications(
-        &*stage.world,
-        &owner,
-        north.site.id,
-    ))
-    .unwrap()
-    .items;
+    let mut all = run(publishing::publications(&owner, north.site.id))
+        .unwrap()
+        .items;
     let stuck = all.remove(0);
-    run(publishing::abandon(&*stage.world, &owner, stuck.id)).unwrap();
+    run(publishing::abandon(&owner, stuck.id)).unwrap();
     // And a publication fails: the release that it is to serve again is
     // damaged.
     let published = all

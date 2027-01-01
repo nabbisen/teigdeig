@@ -6,63 +6,18 @@
 //! handle binds the tenant's identifier to every statement itself: a caller
 //! passes the remaining values and cannot pass another tenant.
 
-use teigdeig_core::authz::{Permission, Refusal, TenantAccess};
 use teigdeig_core::digest::Sha256;
 use teigdeig_core::id::{EntryId, PrincipalId, PublicationId, ReleaseId, SiteId, TenantId};
 use teigdeig_core::publication::{FailureCode, IdempotencyKey, PublicationKind, PublicationState};
 use teigdeig_core::slug::Slug;
 use teigdeig_core::time::Timestamp;
 
+use crate::access::TenantSession;
 use crate::error::AppError;
 use crate::list::Listed;
-use crate::ports::{
-    Outcome, Placement, Ports, Row, SqlExecutor, SqlValue, Statement, assert_scope,
-};
+use crate::ports::{Outcome, Ports, Row, SqlExecutor, SqlValue, Statement, assert_scope};
 use crate::registry::{count, parsed, time};
 use crate::statements::{self as sql, Scope, Sql};
-
-/// A principal who is a member of a tenant, with what the member may do and
-/// where the data of the tenant lives.
-///
-/// Made by [`crate::control::open_session`] and nowhere else: there is a
-/// session only where the registry was asked. Every use case of a tenant
-/// takes one, and nothing else opens the data of a tenant. The test kit has an
-/// example of a session made elsewhere, which the compiler has to refuse:
-/// `crates/testkit/examples/session_without_membership.rs`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct TenantSession {
-    access: TenantAccess,
-    placement: Placement,
-}
-
-impl TenantSession {
-    pub(crate) const fn new(access: TenantAccess, placement: Placement) -> Self {
-        Self { access, placement }
-    }
-
-    /// What the member may do in the tenant.
-    #[must_use]
-    pub const fn access(&self) -> &TenantAccess {
-        &self.access
-    }
-
-    /// The tenant of the session.
-    #[must_use]
-    pub const fn tenant(&self) -> TenantId {
-        self.access.tenant()
-    }
-
-    /// The principal of the session.
-    #[must_use]
-    pub const fn principal(&self) -> PrincipalId {
-        self.access.principal()
-    }
-
-    /// Refuses unless the session has the permission.
-    pub fn require(&self, permission: Permission) -> Result<(), Refusal> {
-        self.access.require(permission)
-    }
-}
 
 /// An entry, without the fields of its revisions.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -227,9 +182,9 @@ fn release_of(row: &Row) -> Result<ReleaseRecord, AppError> {
 
 impl<'a, S: SqlExecutor> TenantData<'a, S> {
     /// Opens the data of the tenant that the session was authorized for.
-    pub fn open<P: Ports<Sql = S>>(ports: &'a P, session: &TenantSession) -> Self {
+    pub fn open<P: Ports<Sql = S>>(session: &TenantSession<'a, P>) -> Self {
         Self {
-            database: ports.tenant_database(session.placement).open(),
+            database: session.ports().tenant_database(session.placement()).open(),
             tenant: session.tenant(),
         }
     }

@@ -217,7 +217,7 @@ fn a_tenant_that_stops_anywhere_is_there_completely_or_not_at_all() {
             every_site_has_its_pointer(&stage);
             // Either way the owner has the tenant, and it works.
             let session = stage.session(owner, tenant);
-            let overview = run(control::overview(&*stage.world, &session)).unwrap();
+            let overview = run(control::overview(&session)).unwrap();
             assert_eq!(overview.sites.items.len(), 1, "{context}");
             assert_eq!(overview.sites.items[0].generation, 0, "{context}");
             // At most one pointer was left behind without a site.

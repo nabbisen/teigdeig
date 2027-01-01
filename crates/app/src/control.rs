@@ -5,20 +5,20 @@
 //! intermediate state is safe and every step can be repeated (decision
 //! record 0009). The order is stated where it matters.
 
-use teigdeig_core::authz::{Membership, OperatorAccess, Permission, Role, TenantState, authorize};
+use teigdeig_core::authz::{Membership, OperatorAccess, Permission, Role, TenantState};
 use teigdeig_core::hostname::Hostname;
 use teigdeig_core::id::{PrincipalId, ReleaseId, SiteId, TenantId};
 use teigdeig_core::release::{HostBinding, SitePointer, keys};
 use teigdeig_core::slug::Slug;
 use teigdeig_core::text;
 
+use crate::access::TenantSession;
 use crate::error::{AppError, Conflict};
 use crate::list::Listed;
 use crate::ports::{Bucket, Created, NewObject, Placement, Ports};
 use crate::registry::{
     self, HostRecord, PrincipalRecord, SiteRecord, TenantMembership, TenantRecord,
 };
-use crate::tenant_data::TenantSession;
 
 /// The largest number of characters of a name for people.
 pub const MAX_NAME_CHARS: usize = 100;
@@ -61,35 +61,6 @@ impl ReservedHostnames {
         self.exact.contains(hostname)
             || self.suffixes.iter().any(|suffix| hostname.is_under(suffix))
     }
-}
-
-// -------------------------------------------------------------- sessions
-
-/// Asks the registry whether a principal is a member of a tenant, and opens
-/// a session if it is.
-///
-/// This is the one place where a session is made, and the one place that
-/// calls [`authorize`]: what it decides on is what the registry holds at
-/// this moment, and nothing that a caller could bring along.
-///
-/// A tenant that does not exist and a tenant that the principal is not a
-/// member of are the same refusal, found by the same statement (decision
-/// record 0010).
-pub async fn open_session<P: Ports>(
-    ports: &P,
-    principal: PrincipalId,
-    tenant: TenantId,
-) -> Result<TenantSession, AppError> {
-    let (state, placement, role) = registry::session(ports.registry().open(), tenant, principal)
-        .await?
-        .ok_or_else(AppError::not_found)?;
-    let membership = Membership {
-        tenant,
-        principal,
-        role,
-    };
-    let access = authorize(tenant, state, principal, Some(membership))?;
-    Ok(TenantSession::new(access, placement))
 }
 
 // ------------------------------------------------------------ principals
@@ -285,10 +256,10 @@ async fn site_status<P: Ports>(ports: &P, site: SiteRecord) -> Result<SiteStatus
 /// The tenant is read here, for the session: a caller cannot show one
 /// tenant and name another.
 pub async fn overview<P: Ports>(
-    ports: &P,
-    session: &TenantSession,
+    session: &TenantSession<'_, P>,
 ) -> Result<TenantOverview, AppError> {
     session.require(Permission::TenantRead)?;
+    let ports = session.ports();
     let tenant = registry::tenant(ports.registry().open(), session.tenant())
         .await?
         .ok_or_else(|| AppError::Corrupt("the tenant of a session is not there".into()))?;
@@ -310,11 +281,10 @@ pub async fn overview<P: Ports>(
 
 /// Finds a site of the session's tenant.
 pub(crate) async fn site_of_session<P: Ports>(
-    ports: &P,
-    session: &TenantSession,
+    session: &TenantSession<'_, P>,
     site: SiteId,
 ) -> Result<SiteRecord, AppError> {
-    registry::site(ports.registry().open(), session.tenant(), site)
+    registry::site(session.ports().registry().open(), session.tenant(), site)
         .await?
         .ok_or_else(AppError::not_found)
 }
@@ -326,12 +296,12 @@ pub(crate) async fn site_of_session<P: Ports>(
 /// The principal is a value of the request, not the thing that the request
 /// is about: one that does not exist is an invalid value, and is named.
 pub async fn set_tenant_member<P: Ports>(
-    ports: &P,
-    session: &TenantSession,
+    session: &TenantSession<'_, P>,
     principal: PrincipalId,
     role: Role,
 ) -> Result<Membership, AppError> {
     session.require(Permission::MembersManage)?;
+    let ports = session.ports();
     let member = Membership {
         tenant: session.tenant(),
         principal,
@@ -352,11 +322,10 @@ pub async fn set_tenant_member<P: Ports>(
 
 /// The members of the session's tenant.
 pub async fn members<P: Ports>(
-    ports: &P,
-    session: &TenantSession,
+    session: &TenantSession<'_, P>,
 ) -> Result<Listed<Membership>, AppError> {
     session.require(Permission::MembersRead)?;
-    registry::members(ports.registry().open(), session.tenant()).await
+    registry::members(session.ports().registry().open(), session.tenant()).await
 }
 
 // ------------------------------------------------------------- hostnames
