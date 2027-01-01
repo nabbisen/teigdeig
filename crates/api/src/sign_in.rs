@@ -19,11 +19,33 @@ use crate::problem::Problem;
 #[cfg(test)]
 mod tests;
 
-/// The principal of a request that signed in.
+/// Who a request acts for, on the ports that the sign-in asked.
+///
+/// Its fields are private to this file, so [`caller`] is all that makes one:
+/// no other file of the crate can say whom a request acts for, or put the
+/// principal of one set of ports beside the ports of another.
 pub(crate) struct Caller<'p, P: ?Sized> {
-    pub(crate) principal: PrincipalId,
+    ports: &'p P,
+    principal: PrincipalId,
+    operator: Option<OperatorSession<'p, P>>,
+}
+
+impl<'p, P: ?Sized> Caller<'p, P> {
+    /// The ports that said who the caller is, and that everything done for
+    /// the caller is done on.
+    pub(crate) const fn ports(&self) -> &'p P {
+        self.ports
+    }
+
+    /// The principal that the request acts for.
+    pub(crate) const fn principal(&self) -> PrincipalId {
+        self.principal
+    }
+
     /// The operator's session, if the caller is the operator.
-    pub(crate) operator: Option<OperatorSession<'p, P>>,
+    pub(crate) const fn operator(&self) -> Option<&OperatorSession<'p, P>> {
+        self.operator.as_ref()
+    }
 }
 
 /// The token of an `Authorization` header with the scheme `Bearer`.
@@ -82,6 +104,7 @@ pub(crate) async fn caller<'p, P: Ports>(
         return Err(Problem::not_signed_in("There is no such principal."));
     }
     Ok(Caller {
+        ports,
         principal,
         operator,
     })

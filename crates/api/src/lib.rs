@@ -99,7 +99,7 @@ where
     let method = Method::parse(request.method)
         .filter(|method| route.methods().contains(method))
         .ok_or_else(|| Problem::method_not_allowed(route.methods()))?;
-    handlers::dispatch(ports, config, &caller, &route, method, request, body).await
+    handlers::dispatch(config, &caller, &route, method, request, body).await
 }
 
 /// The answer to every request when the studio's configuration cannot be

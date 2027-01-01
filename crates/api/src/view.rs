@@ -47,8 +47,8 @@ fn listing<T>(name: &str, listed: &Listed<T>, view: impl Fn(&T) -> Value) -> Val
 
 pub(crate) fn me<P: ?Sized>(caller: &Caller<'_, P>, tenants: &Listed<TenantMembership>) -> Value {
     let mut members = Map::new();
-    members.insert("principal".to_owned(), json!(caller.principal));
-    members.insert("operator".to_owned(), json!(caller.operator.is_some()));
+    members.insert("principal".to_owned(), json!(caller.principal()));
+    members.insert("operator".to_owned(), json!(caller.operator().is_some()));
     put(&mut members, "tenants", tenants, |tenant| {
         json!({
             "id": tenant.tenant,

@@ -48,10 +48,7 @@ fn created(value: &Value, location: Option<String>) -> Answer {
 fn operator<'c, 'p, P: ?Sized>(
     caller: &'c Caller<'p, P>,
 ) -> Result<&'c OperatorSession<'p, P>, Problem> {
-    caller
-        .operator
-        .as_ref()
-        .ok_or_else(Problem::operator_required)
+    caller.operator().ok_or_else(Problem::operator_required)
 }
 
 /// The key of a request that makes a publication.
@@ -138,9 +135,9 @@ fn requested(tenant: TenantId, requested: &RequestedPublication) -> Answer {
     }
 }
 
-/// Answers a request whose route and method are known.
+/// Answers a request whose route and method are known, for its caller and on
+/// the caller's ports.
 pub(crate) async fn dispatch<P, B>(
-    ports: &P,
     config: &ApiConfig,
     caller: &Caller<'_, P>,
     route: &Route,
@@ -162,7 +159,7 @@ where
     };
     let session = match route.tenant() {
         Some(tenant) => {
-            let session = access::open_session(ports, caller.principal, tenant).await?;
+            let session = access::open_session(caller.ports(), caller.principal(), tenant).await?;
             if let Some(permission) = route.permission(method) {
                 session.require(permission).map_err(AppError::from)?;
             }
@@ -192,7 +189,7 @@ where
 
     match (route, method, operator, session) {
         (Route::Me, Method::Get, None, None) => {
-            let tenants = control::tenants_of(ports, caller.principal).await?;
+            let tenants = control::tenants_of(caller.ports(), caller.principal()).await?;
             ok(&view::me(caller, &tenants))
         }
         (Route::Schemas, Method::Get, None, None) => ok(&view::schemas()),
