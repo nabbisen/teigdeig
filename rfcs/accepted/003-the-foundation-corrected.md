@@ -184,6 +184,21 @@ proof of access opens the stores that it was read from, and no others.**
    finding the principal of a sign-in, and the tenants of a principal.
    Each answers for whatever principal it is given. They are part of
    what the sign-in is trusted with (below).
+6. **Who a request acts for is made where the request signed in, and
+   carries the ports that were asked.** The sign-in answers with a
+   value — the principal, and the operator's session if there is one —
+   whose fields are private to the file of the sign-in and which holds
+   the ports that the sign-in asked. The handlers take that value and
+   no ports beside it: they open a tenant's session, and list a
+   principal's tenants, for the principal that it names, on the ports
+   that it holds. So inside `teigdeig-api` too, nothing is left that
+   could be paired wrongly, and no other file of that crate can say
+   whom a request acts for. (Added by the review of unit 003-05. The
+   development team found that every file of the crate could write
+   the fields; the review found that the handlers were passed the
+   ports beside the value. The type is not visible outside its crate,
+   so no example from outside can try it: the compiler is seen to
+   refuse it once, in the review request.)
 
 What the compiler then holds, against every crate but `teigdeig-app`:
 
@@ -205,7 +220,7 @@ are trusted, and what holds each:
 | Place | Why it is trusted | What holds it |
 |---|---|---|
 | `teigdeig-app` | It is where a use case is written, and where a seal is opened | Review; the test that walks every operation with every role; the `policy` check that holds the digest of the module of rule 4, so that any change to it changes the check too |
-| The sign-in of `teigdeig-api` | It says whom a request acts for. Whoever can name a principal can open that principal's session, and the identifier of a principal is no secret | Review; the `policy` check that `open_operator` and the finding of a principal are named in the file of the sign-in and nowhere else, and that `open_session` and the tenants of a principal are each named once in the file of the handlers |
+| The sign-in of `teigdeig-api` | It says whom a request acts for. Whoever can name a principal can open that principal's session, and the identifier of a principal is no secret | Review; the compiler, inside the crate: only the file of the sign-in makes the value that says whom a request acts for (rule 6); the `policy` check that `open_operator` and the finding of a principal are named in the file of the sign-in and nowhere else, and that `open_session` and the tenants of a principal are each named once in the file of the handlers |
 | What implements a store or the ports | It owns the stores: the adapters, the studio Worker's `Platform`, the stand-ins of the test kit, and the examples that must not compile | Review; the `policy` check that `Ports`, the SQL port and the bucket port are implemented in the files that are listed, and nowhere else |
 | The entry of a Worker | It owns the bindings of the platform | Review; the configuration, which binds nothing else; rules 3 and 4 of part B |
 | The lints of the workspace | `unsafe` would undo all of the above | The `policy` check that the workspace forbids it and that every crate takes the lints of the workspace |
@@ -231,7 +246,14 @@ are trusted, and what holds each:
    the attribute of a test, a `cfg` that names `test`, `cfg!`, an
    import under another name — and each review found forms that were
    on none: last a `cfg` that `cfg_attr` hands over, and
-   `cfg_select!`. Built in unit 003-05.)
+   `cfg_select!`. Built in unit 003-05.) And code of the product is
+   compiled on no other condition either: `cfg` stands in no form but
+   that one, there is no `debug_assert`, and a crate of the product
+   declares no feature. The code that the tests run is then the code
+   that is built for a Worker, but for what the two builds themselves
+   differ in. (Added by the review of unit 003-05, after the
+   development team named the way through a feature. The tree has none
+   of the three today. Built in unit 003-06.)
 3. **A binding is named where it is listed, as often as it is listed.**
    A name is counted where it stands as a method or at the end of a
    path — after a point or after `::` — because as a bare word it is
@@ -472,9 +494,10 @@ its own, with the other tools of the operator.
 
 1. Each attempt of part A's table, for each thing that it names, fails
    to compile with its code. *Shown by* the step of part C.
-2. No use case takes ports beside a session; `UseCaseKey` does not
-   exist; the configuration of the interface holds no operator. *Shown
-   by* reading, and by the build.
+2. No use case takes ports beside a session, and no handler takes
+   ports beside the value of rule A.6; `UseCaseKey` does not exist;
+   the configuration of the interface holds no operator. *Shown by*
+   reading, and by the build.
 3. Ports of somebody's own making, with stores of their own, give a
    session that reaches those stores only. *Shown by* a native test that
    looks at the real stores afterwards.

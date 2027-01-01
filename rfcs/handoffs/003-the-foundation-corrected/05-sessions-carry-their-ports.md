@@ -128,6 +128,39 @@ examples. The planted defects of the gate and of step 7. The list of
 changed sentences. For step 1: the forms, with what the gate said of
 each before and after.
 
+## Round 2
+
+The review of round 1 asked for two corrections. Each is a commit of
+its own; nothing else of the unit changes.
+
+1. **The configuration of the interface holds no operator.** The
+   field of the sign-in goes. `ApiConfig::from_values` still refuses
+   a value that is no principal, with the answer of today. The two
+   assertions that read the field change as the question of round 1
+   proposed: the first asks `config::operator` for the identifier;
+   the second looks for it in the printed values. No other assertion
+   changes.
+2. **Who a request acts for carries its ports** (RFC 003, A.6). The
+   fields of `Caller` are private to `sign_in.rs`, and it holds the
+   ports that the sign-in asked. `dispatch` takes the caller and no
+   ports: it opens a tenant's session, and lists a principal's
+   tenants, on the ports of the caller. The lists of `proofs` stay as
+   they are unless a name moves; if one does, its rule moves in the
+   same commit. The digest of `access.rs` does not change. The row of
+   the sign-in on the page *Security* says what the compiler now
+   holds inside the crate.
+
+**Acceptance checks of round 2**
+
+1. `SignIn::Development` has no operator, and nothing of
+   `teigdeig-api` reads `TEIGDEIG_OPERATOR` but `config::operator`.
+2. A `Caller` that is written in another file of `teigdeig-api` does
+   not compile: plant one in `lib.rs`, and hand in the compiler's
+   words.
+3. No function of the handlers takes ports.
+4. No test changes what it asserts, but for the two of correction 1.
+   All eight gates hold; the end-to-end checks are the 185 of today.
+
 ## When to stop and ask
 
 - A use case needs two sessions at once, a session where it has none

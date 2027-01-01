@@ -48,6 +48,11 @@ and rules. The version of the trunk is `0.2.0-dev`: not a release.
   product code.
 - The tool of the `e2e` gate reads an answer that comes before it has
   sent the whole body. The gate had failed once for that reason.
+- A session, of a tenant or of the operator, carries the ports that it
+  was opened on, and no use case takes ports beside it. The `policy`
+  gate holds the module that makes sessions and the places that say
+  whom a request acts for. In product code the word `test` stands in
+  one place: where a file declares its tests.
 
 **In the documentation**
 
@@ -82,12 +87,12 @@ and rules. The version of the trunk is `0.2.0-dev`: not a release.
   Claims that are held by less than the documents said are listed in
   RFC 003, *The foundation, corrected*. The owner accepted it and
   authorized its milestone to come first; it is built in part.
-  How a proof of access is kept shut is decision record 0020, of
-  which the sealed stores are built and the sessions are not.
-  Until all of it is built, the design pages say where they said too much: about the proofs
-  of access, about the examples that must not compile and the self-test
-  of the `policy` gate, about what the bucket's keys contain, and about
-  a damaged or lost pointer, which nothing repairs yet.
+  How a proof of access is kept shut is decision record 0020, which
+  is built: the sealed stores, and the sessions that carry their
+  ports.
+  Until all of it is built, the design pages say where they still
+  say too much: about what the bucket's keys contain, and about a
+  damaged or lost pointer, which nothing repairs yet.
 - The rule about typed text (Q-UND-6) says what RFC 002 says: text is
   kept wherever it can be, and where it cannot be, the person is told.
   It had still named one case where the RFC lists several.

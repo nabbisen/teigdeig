@@ -7,11 +7,14 @@ Decided with
 which the owner accepted on 2026-12-31. It changes
 [0010](0010-authorization.md) and
 [0013](0013-crates-and-their-direction.md) in how a proof of access and a
-port are kept shut. **It is built in part.** Rule 2 is built (unit
-003-04): the stores come out of the ports sealed, and no key exists.
-Rules 3 to 5 are not built yet: until unit 003-05 of that RFC is done,
-a session and the operator's proof are as 0010 describes them, with
-the gap that is described here.
+port are kept shut. **It is built, and the unit that built the
+sessions is still in review.** Rule 2 was built by unit 003-04: the
+stores come out of the ports sealed, and no key exists. Rules 3 to 5
+were built by unit 003-05: a session, a tenant's or the operator's,
+carries its ports. Two things of that unit are open: the configuration
+of the interface still holds the operator, which nothing reads there;
+and the value that says whom a request acts for does not carry its
+ports yet (rule 7).
 
 ## Context
 
@@ -62,7 +65,11 @@ gate would have turned red.
    and by a check of the `policy` gate that fails when the trusted place
    grows: a digest of the module of rule 5, a list of where a session is
    opened, a list of where a port is implemented, the bindings that each
-   Worker may name, and that every crate takes the lints.
+   Worker may name, and that every crate takes the lints. The sign-in is
+   held by the compiler too, inside its crate: what says whom a request
+   acts for is a value that only the file of the sign-in makes, and it
+   carries the ports that were asked, so that the handlers take it and
+   no ports beside it. (Added by the review of unit 003-05.)
 8. **Each thing that the compiler holds has an example that must not
    compile**, checked for the error that refuses it.
 
@@ -88,6 +95,12 @@ first two attempts with the codes of the model, for each of the three
 stores, and the review's further attempts on the seal — to make one
 from its parts, to take it apart, to read its field, to seal a seal
 again, to convert it — each with an error of its own.
+
+Unit 003-05 built rules 3 to 5. A native test opens both sessions on
+ports of its own making, which say "owner" to everybody, runs every
+use case, and finds that the real stores were asked nothing. The
+review's attempts to turn such a session to other ports — by naming
+them, by a struct update, by taking it apart — were each refused.
 
 ## Alternatives
 

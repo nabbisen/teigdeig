@@ -30,6 +30,10 @@ written.
 - One test that measures every statement of the catalogue.
 - The page *Publication*: the note about the two statements; the pages
   that list the migrations.
+- **Follow-up of unit 003-05**, in `tools/checks`, its cases, and the
+  rows of the pages *Testing* and *Development* that describe the
+  checks: the step before step 1. It comes first, in a commit of its
+  own.
 
 ## What does not change
 
@@ -37,6 +41,28 @@ written.
 SQL port.
 
 ## Steps
+
+**First, the follow-up of unit 003-05.**
+
+0. **Code of the product is compiled on no condition** (RFC 003, part
+   B, rule 2, as the review of unit 003-05 widened it). The word
+   `test` has its one place already. Three more ways let code of the
+   product differ between the build that is tested and the build that
+   is shipped, and the `policy` gate passes each today: a `cfg` that
+   names something else (`debug_assertions`, a feature, a target), in
+   any form — the attribute, `cfg!`, `cfg_attr`, `cfg_select!`;
+   `debug_assert!` and its kin; and a feature that a crate of the
+   product declares and the test kit switches on. Refuse all three:
+   in a file of product code, a word that begins with `cfg` stands in
+   the one place where `test` stands, and no word begins with
+   `debug_assert`; a crate of the product has no `[features]`, and no
+   dependency inside the workspace is given `features`. The tree has
+   none of these today. The feature `compile-fail` of the test kit
+   stays: the test kit is no part of the product. Cases for each
+   form, and for what must pass; the pages say the rule as one
+   sentence.
+
+**Then the unit itself.**
 
 1. **The test first**, in the working copy, against the statements as
    they are. It must fail for exactly the five, and for no other.
@@ -68,6 +94,9 @@ SQL port.
 3. The `release` check holds: the released migrations are unchanged.
 4. The contracts of the ports hold on the stand-in and in the local
    runtime with the new migrations. All eight gates hold.
+5. Each form of step 0 fails the `policy` gate; what must pass,
+   passes; and the three scripts of unit 003-02 find nothing unnoticed
+   in what step 0 added.
 
 ## Evidence to hand in
 

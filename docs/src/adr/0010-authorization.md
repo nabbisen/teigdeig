@@ -5,7 +5,8 @@
 **Changed by [0020](0020-proofs-bound-to-their-stores.md)** in rule 4: a
 proof of access was a value by itself, and could be had from stores of
 somebody's own making. It becomes a session that carries the stores that
-it was read from. Decided on 2026-12-31, and not built yet.
+it was read from. Decided on 2026-12-31, and built on 2027-01-01 (RFC
+003, unit 003-05, which is still in review).
 
 ## Context
 
