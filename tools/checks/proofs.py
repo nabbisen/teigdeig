@@ -236,8 +236,6 @@ def problems(root: Path = ROOT, places: tuple[Place, ...] = PORT_PLACES, module:
                 for number in sorted(set(lines)):
                     found.append(f"{name}:{number}: `{rule.name}` is named here; {rule.why}")
                 continue
-            if rule.tests and (is_test_file(root, name) or name.startswith(TEST_KIT)):
-                continue
             for number in code.found(f" {rule.name} as "):
                 found.append(f"{name}:{number}: `{rule.name}` comes in under another name here; {rule.why}")
             expected = dict(rule.counted).get(name)

@@ -349,6 +349,8 @@ class Proofs(Planted):
     def test_the_module_that_is_held_is_the_one_that_is_declared(self) -> None:
         self.change("crates/app/src/lib.rs", "pub mod access;", "pub mod access {}")
         self.reports("crates/app/src/lib.rs: the module of crates/app/src/access.rs is declared here")
+        (self.root / "crates/app/src/lib.rs").unlink()
+        self.reports("crates/app/src/lib.rs: the module of crates/app/src/access.rs is declared here")
 
     # ----------------------------------------------- who a request acts for
 
