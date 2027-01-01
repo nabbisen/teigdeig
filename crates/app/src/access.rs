@@ -2,8 +2,11 @@
 //! store comes out of the ports, and the two sessions, a tenant's and the
 //! operator's, each with the function that opens it.
 //!
-//! All of it is here and nothing else is, and the fields are private to this
-//! module: nothing outside it makes a session or reads what a seal holds.
+//! All of it is here and nothing else is. The fields are private to this
+//! module, so nothing outside it puts a session together or takes a store
+//! out of a seal past `Sealed::open`, which nothing outside this crate can
+//! call. The `policy` gate holds the digest of this file: a change here is a
+//! change of that check too.
 //!
 //! A store comes out of the ports sealed, as a [`Sealed`]. The seal names in
 //! its type the implementation of [`Ports`] that made it, so that one

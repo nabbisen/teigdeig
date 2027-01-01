@@ -228,17 +228,18 @@ class Proofs(Planted):
             "crates/core/Cargo.toml": '[package]\nname = "core"\n\n[lints]\nworkspace = true\n',
             "crates/core/src/authz.rs": "pub fn authorize() {}\npub fn authorize_operator() {}\n\n#[cfg(test)]\nmod tests;\n",
             "crates/core/src/authz/tests.rs": "fn proves() {\n    authorize();\n    authorize_operator();\n}\n",
-            "crates/app/src/access.rs": (
-                "use teigdeig_core::authz::authorize;\nfn open() {\n    authorize();\n}\n"
-                "fn compare() {\n    authorize_operator();\n}\n"
-            ),
+            "crates/app/src/lib.rs": "pub mod access;\npub mod control;\n",
+            "crates/app/src/access.rs": self.MODULE,
+            "crates/app/src/control.rs": "pub fn find_principal() {}\npub fn tenants_of() {}\n",
             "crates/app/src/authoring.rs": (
                 "/// Takes what [`authorize`] made.\n// authorize_operator, execute_text\nfn save() {}\n"
                 "#[cfg(test)]\nmod tests;\n"
             ),
             "crates/app/src/authoring/tests.rs": "fn saves() {\n    authorize();\n}\n",
-            "crates/api/src/sign_in.rs": "fn sign_in() {}\n",
-            "crates/api/src/handlers.rs": "fn dispatch() {\n    let authorized = reauthorize();\n}\n",
+            "crates/api/src/sign_in.rs": "fn sign_in() {\n    open_operator();\n    find_principal();\n}\n",
+            "crates/api/src/handlers.rs": (
+                "fn dispatch() {\n    let authorized = reauthorize();\n    open_session();\n    tenants_of();\n}\n"
+            ),
             "crates/testkit/src/fixture.rs": "fn stage() {\n    authorize_operator();\n    authorize();\n}\n",
             "workers/adapters/src/database.rs": (
                 "impl Database {\n    pub async fn execute_text(&self) {}\n}\nimpl SqlExecutor for Database {}\n"
@@ -257,8 +258,19 @@ class Proofs(Planted):
             "crates/testkit/src/contracts/tests.rs": "impl Bucket for BrokenBucket<'_> {}\n",
         }
 
+    MODULE = (
+        "use teigdeig_core::authz::authorize;\npub fn open_session() {\n    authorize();\n}\n"
+        "pub fn open_operator() {\n    authorize_operator();\n}\n"
+    )
+
+    def pinned(self) -> proofs.Pinned:
+        return proofs.Pinned(proofs.MODULE.file, hashlib.sha256(self.MODULE.encode()).hexdigest())
+
+    def problems(self, places: tuple[proofs.Place, ...] = proofs.PORT_PLACES) -> list[str]:
+        return proofs.problems(self.root, places, self.pinned())
+
     def reports(self, *expected: str) -> None:  # type: ignore[override]
-        super().reports(proofs.problems(self.root), *expected)
+        super().reports(self.problems(), *expected)
 
     def test_the_tree_as_it_is_holds(self) -> None:
         self.reports()
@@ -272,12 +284,13 @@ class Proofs(Planted):
         self.reports("crates/app/src/authoring.rs:4: `authorize` is named here")
 
     def test_a_name_that_comes_in_under_another_is_found(self) -> None:
-        self.write({"crates/api/src/handlers.rs": "use teigdeig_core::authz::authorize as open;\nfn dispatch() {\n    open();\n}\n"})
+        handlers = "use teigdeig_core::authz::authorize as open;\n" + self.tree()["crates/api/src/handlers.rs"]
+        self.write({"crates/api/src/handlers.rs": handlers})
         self.reports("crates/api/src/handlers.rs:1: `authorize` is named here")
 
     def test_the_sign_in_does_not_prove_the_operator_for_itself(self) -> None:
-        self.change("crates/api/src/sign_in.rs", "fn sign_in() {}", "fn sign_in() {\n    authorize_operator();\n}")
-        self.reports("crates/api/src/sign_in.rs:2: `authorize_operator` is named here; the proof of the operator")
+        self.change("crates/api/src/sign_in.rs", "open_operator();", "open_operator();\n    authorize_operator();")
+        self.reports("crates/api/src/sign_in.rs:3: `authorize_operator` is named here; the proof of the operator")
 
     def test_the_operator_is_proved_in_one_place(self) -> None:
         self.change("workers/studio/src/platform.rs", "fn registry() {}", "fn registry() {\n    authorize_operator();\n}")
@@ -296,6 +309,88 @@ class Proofs(Planted):
         self.reports("crates/testkit/src/fixture.rs:4: `execute_text` is named here")
 
 
+    # ------------------------------------------- the module that makes sessions
+
+    # The first patch of the third finding of the reading of the foundation: a
+    # second place in the file that `authorize` was allowed in.
+    SECOND_PLACE = (
+        "\npub fn access_without_asking(tenant: TenantId, principal: PrincipalId) -> TenantAccess {\n"
+        "    let membership = Membership { tenant, principal, role: Role::Owner };\n"
+        "    authorize(tenant, TenantState::Active, principal, Some(membership))\n"
+        "}\n"
+    )
+
+    def test_patch_a_a_second_place_in_the_file_that_was_allowed(self) -> None:
+        self.change("crates/app/src/control.rs", "tenants_of() {}\n", "tenants_of() {}\n" + self.SECOND_PLACE)
+        self.reports("crates/app/src/control.rs:6: `authorize` is named here")
+
+    def test_patch_a_a_second_place_in_the_module_changes_the_module(self) -> None:
+        self.write({"crates/app/src/access.rs": self.MODULE + self.SECOND_PLACE})
+        self.reports("crates/app/src/access.rs: the module that makes sessions has changed")
+
+    def test_any_change_of_the_module_is_reported_with_its_new_digest(self) -> None:
+        changed = self.MODULE + "// A comment more.\n"
+        self.write({"crates/app/src/access.rs": changed})
+        self.reports("crates/app/src/access.rs: the module that makes sessions has changed")
+        self.assertIn(hashlib.sha256(changed.encode()).hexdigest(), self.problems()[0])
+
+    def test_the_digest_that_is_held_is_of_the_module_of_the_repository(self) -> None:
+        self.assertEqual(
+            hashlib.sha256((ROOT / proofs.MODULE.file).read_bytes()).hexdigest(), proofs.MODULE.digest
+        )
+
+    def test_a_module_that_is_gone_is_reported(self) -> None:
+        (self.root / "crates/app/src/access.rs").unlink()
+        self.reports("crates/app/src/access.rs: there is no such file")
+
+    def test_the_module_that_is_held_is_the_one_that_is_declared(self) -> None:
+        self.change("crates/app/src/lib.rs", "pub mod access;", "pub mod access {}")
+        self.reports("crates/app/src/lib.rs: the module of crates/app/src/access.rs is declared here")
+
+    # ----------------------------------------------- who a request acts for
+
+    def test_the_operator_is_opened_and_a_principal_found_in_the_sign_in_only(self) -> None:
+        for name in ("open_operator", "find_principal"):
+            for file in ("crates/api/src/handlers.rs", "workers/studio/src/platform.rs"):
+                with self.subTest(name=name, file=file):
+                    self.write({file: self.tree()[file] + f"fn more() {{\n    {name}();\n}}\n"})
+                    line = self.tree()[file].count("\n") + 2
+                    self.reports(f"{file}:{line}: `{name}` is named here")
+                    self.write({file: self.tree()[file]})
+
+    def test_a_session_and_the_tenants_are_asked_for_once_in_the_handlers(self) -> None:
+        for name in ("open_session", "tenants_of"):
+            with self.subTest(name=name):
+                self.write({"crates/api/src/handlers.rs": self.tree()["crates/api/src/handlers.rs"] + f"fn more() {{\n    {name}();\n}}\n"})
+                self.reports(f"crates/api/src/handlers.rs: `{name}` stands 2 times here and the check allows 1")
+                self.write({"crates/api/src/handlers.rs": self.tree()["crates/api/src/handlers.rs"].replace(f"    {name}();\n", "")})
+                self.reports(f"crates/api/src/handlers.rs: `{name}` stands 0 times here and the check allows 1")
+
+    def test_the_sign_in_opens_no_session_of_a_tenant(self) -> None:
+        for name in ("open_session", "tenants_of"):
+            with self.subTest(name=name):
+                self.write({"crates/api/src/sign_in.rs": self.tree()["crates/api/src/sign_in.rs"] + f"fn more() {{\n    {name}();\n}}\n"})
+                self.reports(f"crates/api/src/sign_in.rs:6: `{name}` is named here")
+
+    def test_the_file_that_makes_a_lookup_does_not_hand_it_on(self) -> None:
+        for name in ("find_principal", "tenants_of"):
+            with self.subTest(name=name):
+                self.write({"crates/app/src/control.rs": self.tree()["crates/app/src/control.rs"] + f"pub fn again() {{\n    {name}();\n}}\n"})
+                self.reports(f"crates/app/src/control.rs: `{name}` stands 2 times here and the check allows 1")
+
+    def test_none_of_the_four_comes_in_under_another_name_where_it_is_allowed(self) -> None:
+        for name, file in (
+            ("open_operator", "crates/api/src/sign_in.rs"),
+            ("find_principal", "crates/api/src/sign_in.rs"),
+            ("open_session", "crates/api/src/handlers.rs"),
+            ("tenants_of", "crates/api/src/handlers.rs"),
+        ):
+            with self.subTest(name=name):
+                self.write({file: self.tree()[file].replace(f"    {name}();\n", "    other();\n") + f"pub use a::{name} as other;\n"})
+                line = self.tree()[file].count("\n") + 1
+                self.reports(f"{file}:{line}: `{name}` comes in under another name here")
+                self.write({file: self.tree()[file]})
+
     # ----------------------------------------------- what implements the ports
 
     def implemented(self, text: str) -> None:
@@ -313,7 +408,7 @@ class Proofs(Planted):
                 self.write(
                     {"crates/app/src/planted.rs": f"fn f() {{ let a = 1; /*\n// */ let b = {name}(a);\n}}\n"}
                 )
-                found = proofs.problems(self.root)
+                found = self.problems()
                 self.reports(f"crates/app/src/planted.rs:2: `{name}` is named here")
                 self.assertIn(why, found[0])
 
@@ -339,7 +434,7 @@ class Proofs(Planted):
         for place in proofs.PORT_PLACES:
             with self.subTest(file=place.file):
                 others = tuple(other for other in proofs.PORT_PLACES if other != place)
-                found = proofs.problems(self.root, others)
+                found = self.problems(others)
                 self.assertEqual(1, len(found), found)
                 self.assertIn(f"{place.file}:", found[0])
                 self.assertIn(f"`{place.port}` is implemented here", found[0])

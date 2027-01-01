@@ -78,7 +78,7 @@ pub(crate) async fn caller<'p, P: Ports>(
     let operator = access::open_operator(ports, principal).ok();
     // The operator is named by the configuration. Everybody else is a
     // principal that the registry knows.
-    if operator.is_none() && control::principal(ports, principal).await?.is_none() {
+    if operator.is_none() && control::find_principal(ports, principal).await?.is_none() {
         return Err(Problem::not_signed_in("There is no such principal."));
     }
     Ok(Caller {

@@ -1,5 +1,24 @@
-"""Where proofs of access are made, where SQL is run as text, and what may
-implement the stores and the ports (decision records 0010 and 0013).
+"""Where sessions and proofs of access are made, where SQL is run as text, and
+what may implement the stores and the ports (decision records 0010, 0013 and
+0020).
+
+The sessions, their makers and the seal of a store are one module of the use
+cases, `crates/app/src/access.rs`. Its fields are private to it, so what it
+holds is all that can make a session. Its digest stands here: any change of
+it is a change of this check too, and is read as one. `sha256sum
+crates/app/src/access.rs` computes it.
+
+Whoever can name a principal can open that principal's session, and the
+identifier of a principal is no secret. So what says whom a request acts for
+is named where it is needed and nowhere else:
+
+* `open_operator` and `find_principal` are named in the file of the sign-in,
+  `crates/api/src/sign_in.rs`.
+* `open_session` and `tenants_of` are each named once in the file of the
+  handlers, `crates/api/src/handlers.rs`.
+
+None of the four comes in under another name, and where one is made it is
+named once: a second naming there would hand it on.
 
 Three functions are public, because the crate that uses each is not the
 crate that has it, and each is meant for one place. No compiler says so;
@@ -36,6 +55,7 @@ workspace.
 
 from __future__ import annotations
 
+import hashlib
 import tomllib
 from pathlib import Path
 from typing import NamedTuple
@@ -52,7 +72,19 @@ class Rule(NamedTuple):
     # Whether tests and the test kit may name it as well.
     tests: bool
     why: str
+    # Files where it stands exactly so often.
+    counted: tuple[tuple[str, int], ...] = ()
 
+
+class Pinned(NamedTuple):
+    file: str
+    digest: str
+
+
+# The module that makes a session, and the line that makes it the module
+# `access` of the use cases.
+MODULE = Pinned("crates/app/src/access.rs", "a6506e2785d6ebc700d7c13881b121c8efb3b75a7ef2cd0ce0ffee2d4a51a40a")
+DECLARES = ("crates/app/src/lib.rs", " pub mod access ; ")
 
 # A crate that the check of the layers lists as made for tests. The other two
 # name no proof, and are not exempt.
@@ -69,6 +101,34 @@ RULES = (
         ("crates/core/src/authz.rs", "crates/app/src/access.rs"),
         True,
         "the proof of the operator is made where it is compared with what the ports name: crates/app/src/access.rs",
+    ),
+    Rule(
+        "open_operator",
+        ("crates/app/src/access.rs", "crates/api/src/sign_in.rs"),
+        True,
+        "the operator's session is opened where a request signs in: crates/api/src/sign_in.rs",
+    ),
+    Rule(
+        "find_principal",
+        ("crates/app/src/control.rs", "crates/api/src/sign_in.rs"),
+        True,
+        "a principal is looked up where a request signs in: crates/api/src/sign_in.rs",
+        (("crates/app/src/control.rs", 1),),
+    ),
+    Rule(
+        "open_session",
+        ("crates/app/src/access.rs", "crates/api/src/handlers.rs"),
+        True,
+        "a tenant's session is opened for the principal that signed in, in one place of crates/api/src/handlers.rs",
+        (("crates/api/src/handlers.rs", 1),),
+    ),
+    Rule(
+        "tenants_of",
+        ("crates/app/src/control.rs", "crates/api/src/handlers.rs"),
+        True,
+        "the tenants of a principal are listed for the principal that signed in, in one place of "
+        "crates/api/src/handlers.rs",
+        (("crates/app/src/control.rs", 1), ("crates/api/src/handlers.rs", 1)),
     ),
     Rule(
         "execute_text",
@@ -134,8 +194,25 @@ def allowed(root: Path, rule: Rule, name: str) -> bool:
     return any(name == place or (place.endswith("/") and name.startswith(place)) for place in rule.places)
 
 
-def problems(root: Path = ROOT, places: tuple[Place, ...] = PORT_PLACES) -> list[str]:
-    found: list[str] = []
+def module_problems(root: Path, module: Pinned) -> list[str]:
+    path = root / module.file
+    if not path.is_file():
+        return [f"{module.file}: there is no such file, and it is the module that makes sessions"]
+    found = []
+    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    if digest != module.digest:
+        found.append(
+            f"{module.file}: the module that makes sessions has changed; read what changed, then put the new "
+            f"digest, {digest}, in tools/checks/proofs.py"
+        )
+    declaring, line = DECLARES
+    if not (root / declaring).is_file() or line not in Code((root / declaring).read_text(encoding="utf-8")).text:
+        found.append(f"{declaring}: the module of {module.file} is declared here, as `{line.strip()[:-2]};`")
+    return found
+
+
+def problems(root: Path = ROOT, places: tuple[Place, ...] = PORT_PLACES, module: Pinned = MODULE) -> list[str]:
+    found = module_problems(root, module)
     for path in rust_sources(root):
         name = relative(path, root)
         code = Code(path.read_text(encoding="utf-8"))
@@ -151,9 +228,20 @@ def problems(root: Path = ROOT, places: tuple[Place, ...] = PORT_PLACES) -> list
                 "would not be seen"
             )
         for rule in RULES:
+            lines = code.found(f" {rule.name}(?= )")
             if not allowed(root, rule, name):
-                for number in sorted(set(code.found(f" {rule.name}(?= )"))):
+                for number in sorted(set(lines)):
                     found.append(f"{name}:{number}: `{rule.name}` is named here; {rule.why}")
+                continue
+            if rule.tests and (is_test_file(root, name) or name.startswith(TEST_KIT)):
+                continue
+            for number in code.found(f" {rule.name} as "):
+                found.append(f"{name}:{number}: `{rule.name}` comes in under another name here; {rule.why}")
+            expected = dict(rule.counted).get(name)
+            if expected is not None and len(lines) != expected:
+                found.append(
+                    f"{name}: `{rule.name}` stands {len(lines)} times here and the check allows {expected}; {rule.why}"
+                )
 
     for path in files_named(root, "Cargo.toml"):
         name = relative(path, root)

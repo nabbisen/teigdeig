@@ -83,7 +83,7 @@ pub async fn create_principal<P: Ports>(
 
 /// Finds a principal. This is what sign-in asks: a request acts for a
 /// principal that exists.
-pub async fn principal<P: Ports>(
+pub async fn find_principal<P: Ports>(
     ports: &P,
     id: PrincipalId,
 ) -> Result<Option<PrincipalRecord>, AppError> {
