@@ -249,6 +249,9 @@ class Proofs(Planted):
             # Every other place where a port is implemented.
             "workers/adapters/src/bucket.rs": "impl Bucket for Published {}\n",
             "crates/testkit/src/world.rs": "impl Ports for World {}\n",
+            "crates/testkit/src/borrowed_ports/tests.rs": (
+                "impl Ports for Borrowing<'_> {}\nimpl SqlExecutor for SaysOwner<'_> {}\n"
+            ),
             "crates/testkit/examples/registry_seal_handed_out.rs": "impl Ports for Borrowed<'_> {}\n",
             "crates/testkit/examples/tenant_data_seal_handed_out.rs": "impl Ports for Borrowed<'_> {}\n",
             "crates/testkit/examples/bucket_seal_handed_out.rs": "impl Ports for Borrowed<'_> {}\n",

@@ -152,6 +152,9 @@ PORTS = ("Ports", "SqlExecutor", "Bucket")
 PORT_PLACES = (
     Place("Ports", "workers/studio/src/platform.rs"),
     Place("Ports", "crates/testkit/src/world.rs"),
+    # The test of what ports of somebody's own making reach.
+    Place("Ports", "crates/testkit/src/borrowed_ports/tests.rs"),
+    Place("SqlExecutor", "crates/testkit/src/borrowed_ports/tests.rs"),
     # Examples that must not compile: each lends out, as its own, what other
     # ports hold.
     Place("Ports", "crates/testkit/examples/registry_seal_handed_out.rs"),

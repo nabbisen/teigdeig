@@ -32,6 +32,7 @@ pub mod world;
 
 mod authoring;
 mod authorization;
+mod borrowed_ports;
 mod catalogue;
 mod contracts;
 mod interface;
