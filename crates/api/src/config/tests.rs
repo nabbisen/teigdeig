@@ -1,6 +1,6 @@
 use teigdeig_core::hostname::Hostname;
 
-use super::{ApiConfig, ConfigError, ConfigValues, SignIn, names};
+use super::{ApiConfig, ConfigError, ConfigValues, SignIn, names, operator};
 
 const KEY: &str = "0123456789abcdef0123456789abcdef";
 
@@ -25,6 +25,27 @@ fn a_development_configuration_has_a_sign_in() {
         operator.unwrap().to_string(),
         "prn_00000000000000000000000001"
     );
+}
+
+/// What a Worker gives its ports as the operator.
+#[test]
+fn the_configuration_names_an_operator_in_development_only() {
+    let named = operator(&development()).unwrap().expect("an operator");
+    assert_eq!(named.to_string(), "prn_00000000000000000000000001");
+    for environment in [None, Some(""), Some("production"), Some("Development")] {
+        let values = ConfigValues {
+            environment,
+            ..development()
+        };
+        assert_eq!(operator(&values).unwrap(), None, "{environment:?}");
+    }
+    for blank in [None, Some(""), Some("  ")] {
+        let values = ConfigValues {
+            operator: blank,
+            ..development()
+        };
+        assert_eq!(operator(&values).unwrap(), None, "{blank:?}");
+    }
 }
 
 #[test]
