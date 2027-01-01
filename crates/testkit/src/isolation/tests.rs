@@ -405,24 +405,150 @@ fn a_reserved_hostname_cannot_be_bound() {
 
 // -------------------------------------------------------- the foreign keys
 
-/// The foreign keys of both databases as their migrations make them: a
-/// table and its columns, and the table and columns that they refer to. A
-/// key that a migration adds is added here, and gets its try below.
-const REGISTRY_KEYS: [&str; 4] = [
-    "hostnames (tenant_id, site_id) -> sites (tenant_id, id)",
-    "memberships (principal_id) -> principals (id)",
-    "memberships (tenant_id) -> tenants (id)",
-    "sites (tenant_id) -> tenants (id)",
-];
-const TENANT_DATA_KEYS: [&str; 4] = [
-    "publication_inputs (tenant_id, entry_id, revision) -> revisions (tenant_id, entry_id, number)",
-    "publication_inputs (tenant_id, publication_id) -> publications (tenant_id, id)",
-    "releases (tenant_id, publication_id) -> publications (tenant_id, id)",
-    "revisions (tenant_id, entry_id) -> entries (tenant_id, id)",
+/// What the tries of the foreign keys refer to: rows of one tenant, of
+/// another, and rows that are made for a try.
+struct Rows {
+    tenant: String,
+    site: String,
+    other_site: String,
+    bread: String,
+    other_bread: String,
+    publication: String,
+    other_publication: String,
+    /// Entries that no publication has as an input yet.
+    rolls: String,
+    cake: String,
+    member: String,
+    newcomer: String,
+}
+
+/// One foreign key as its migration makes it, with its try. A key is written
+/// here with the insert that tries it, so that a key that a migration adds
+/// cannot be listed and not tried.
+struct Key {
+    /// A table and its columns, and the table and columns that they refer to.
+    written: &'static str,
+    /// An insert into that table which refers to what it is given.
+    insert: fn(&Rows, &str) -> String,
+    /// A reference that must be refused: a row of the other tenant, which
+    /// exists, or a row that is not there.
+    elsewhere: fn(&Rows) -> &str,
+    /// The same kind of reference, to a row that it may name.
+    here: fn(&Rows) -> &str,
+}
+
+// A key of one column refers to a row by its identifier alone, so there is no
+// second column that could name another tenant: a site belongs to the tenant
+// that it names, and a membership is what makes a principal a member of a
+// tenant, because a principal belongs to none. What can be wrong is a row
+// that is not there.
+const REGISTRY_KEYS: [Key; 4] = [
+    Key {
+        written: "hostnames (tenant_id, site_id) -> sites (tenant_id, id)",
+        insert: |rows, site| {
+            format!(
+                "INSERT INTO hostnames (hostname, tenant_id, site_id, created_at_ms) \
+                 VALUES ('more.north.example', '{}', '{site}', 0)",
+                rows.tenant
+            )
+        },
+        elsewhere: |rows| &rows.other_site,
+        here: |rows| &rows.site,
+    },
+    Key {
+        written: "memberships (principal_id) -> principals (id)",
+        insert: |rows, principal| {
+            format!(
+                "INSERT INTO memberships (tenant_id, principal_id, role, created_at_ms) \
+                 VALUES ('{}', '{principal}', 'viewer', 0)",
+                rows.tenant
+            )
+        },
+        elsewhere: |_| "pri_nobody",
+        here: |rows| &rows.newcomer,
+    },
+    Key {
+        written: "memberships (tenant_id) -> tenants (id)",
+        insert: |rows, tenant| {
+            format!(
+                "INSERT INTO memberships (tenant_id, principal_id, role, created_at_ms) \
+                 VALUES ('{tenant}', '{}', 'viewer', 0)",
+                rows.member
+            )
+        },
+        elsewhere: |_| "ten_nobody",
+        here: |rows| &rows.tenant,
+    },
+    Key {
+        written: "sites (tenant_id) -> tenants (id)",
+        insert: |_, tenant| {
+            format!(
+                "INSERT INTO sites (tenant_id, id, slug, name, created_at_ms) \
+                 VALUES ('{tenant}', 'sit_x', 'second', 'Second', 0)"
+            )
+        },
+        elsewhere: |_| "ten_nobody",
+        here: |rows| &rows.tenant,
+    },
 ];
 
-/// The foreign keys that a database has, as it says itself.
-fn foreign_keys(database: &SqliteDatabase) -> Vec<String> {
+// A key that carries the tenant: the reference crosses to the other tenant's
+// row, which exists.
+const TENANT_DATA_KEYS: [Key; 4] = [
+    Key {
+        written: "publication_inputs (tenant_id, entry_id, revision) -> revisions (tenant_id, entry_id, number)",
+        insert: |rows, entry| {
+            format!(
+                "INSERT INTO publication_inputs (tenant_id, publication_id, entry_id, revision, \
+                 schema, slug) VALUES ('{}', '{}', '{entry}', 1, 'article', 'other')",
+                rows.tenant, rows.publication
+            )
+        },
+        elsewhere: |rows| &rows.other_bread,
+        here: |rows| &rows.cake,
+    },
+    Key {
+        written: "publication_inputs (tenant_id, publication_id) -> publications (tenant_id, id)",
+        insert: |rows, publication| {
+            format!(
+                "INSERT INTO publication_inputs (tenant_id, publication_id, entry_id, revision, \
+                 schema, slug) VALUES ('{}', '{publication}', '{}', 1, 'article', 'rolls')",
+                rows.tenant, rows.rolls
+            )
+        },
+        elsewhere: |rows| &rows.other_publication,
+        here: |rows| &rows.publication,
+    },
+    Key {
+        written: "releases (tenant_id, publication_id) -> publications (tenant_id, id)",
+        insert: |rows, publication| {
+            format!(
+                "INSERT INTO releases (tenant_id, id, site_id, publication_id, manifest_sha256, \
+                 manifest_bytes, documents, created_at_ms) VALUES ('{}', 'rel_x', '{}', \
+                 '{publication}', 'x', 1, 1, 0)",
+                rows.tenant, rows.site
+            )
+        },
+        elsewhere: |rows| &rows.other_publication,
+        here: |rows| &rows.publication,
+    },
+    Key {
+        written: "revisions (tenant_id, entry_id) -> entries (tenant_id, id)",
+        insert: |rows, entry| {
+            format!(
+                "INSERT INTO revisions (tenant_id, entry_id, number, schema_version, fields, \
+                 author_id, created_at_ms) VALUES ('{}', '{entry}', 2, 1, '{{}}', 'x', 0)",
+                rows.tenant
+            )
+        },
+        elsewhere: |rows| &rows.other_bread,
+        here: |rows| &rows.bread,
+    },
+];
+
+/// The foreign keys that a database has, as it says itself: each with the
+/// table that it is of and its number there.
+fn foreign_keys(database: &SqliteDatabase) -> BTreeMap<(String, i64), String> {
     let found = database
         .run_text(
             "SELECT t.name AS child, k.id AS id, k.\"table\" AS parent, \
@@ -442,51 +568,62 @@ fn foreign_keys(database: &SqliteDatabase) -> Vec<String> {
         key.1.push(text("taken"));
         key.2.push(text("referred"));
     }
-    let mut written: Vec<String> = keys
-        .into_iter()
-        .map(|((child, _), (parent, taken, referred))| {
-            format!(
+    keys.into_iter()
+        .map(|((child, id), (parent, taken, referred))| {
+            let written = format!(
                 "{child} ({}) -> {parent} ({})",
                 taken.join(", "),
                 referred.join(", ")
-            )
+            );
+            ((child, id), written)
+        })
+        .collect()
+}
+
+/// The foreign keys that an insert breaks, as the database names them. The
+/// insert is undone.
+fn broken_by(database: &SqliteDatabase, insert: &str) -> Vec<String> {
+    database
+        .raw("SAVEPOINT tried; PRAGMA defer_foreign_keys = ON;")
+        .unwrap();
+    database.raw(insert).unwrap();
+    let keys = foreign_keys(database);
+    let broken = database
+        .run_text(
+            "SELECT \"table\" AS child, fkid FROM pragma_foreign_key_check",
+            &[],
+        )
+        .unwrap()
+        .rows
+        .iter()
+        .map(|row| {
+            let child = row.text("child").unwrap().to_owned();
+            keys[&(child, row.integer("fkid").unwrap())].clone()
         })
         .collect();
-    written.sort_unstable();
-    written
+    database.raw("ROLLBACK TO tried; RELEASE tried;").unwrap();
+    broken
 }
 
 #[test]
 fn the_foreign_keys_are_the_ones_written_here() {
     let stage = Stage::new();
-    assert_eq!(foreign_keys(&stage.world.registry), REGISTRY_KEYS);
-    assert_eq!(foreign_keys(&stage.world.tenant_data), TENANT_DATA_KEYS);
+    for (database, listed) in [
+        (&stage.world.registry, &REGISTRY_KEYS),
+        (&stage.world.tenant_data, &TENANT_DATA_KEYS),
+    ] {
+        let mut found: Vec<String> = foreign_keys(database).into_values().collect();
+        found.sort_unstable();
+        let written: Vec<&str> = listed.iter().map(|key| key.written).collect();
+        assert_eq!(found, written);
+    }
 }
 
-/// Two inserts that differ only in what they refer to: the one that refers
-/// `elsewhere` is refused as a foreign key, the one that refers `here` is
-/// accepted. The refused one comes first, so that it cannot be refused for
-/// colliding with the accepted one.
-fn refers_only_here(
-    database: &SqliteDatabase,
-    insert: &dyn Fn(&str) -> String,
-    elsewhere: &str,
-    here: &str,
-) {
-    let refused = database.raw(&insert(elsewhere));
-    let refused = refused.expect_err(&format!("accepted: {}", insert(elsewhere)));
-    assert!(
-        refused
-            .to_string()
-            .contains("FOREIGN KEY constraint failed"),
-        "{refused}: {}",
-        insert(elsewhere)
-    );
-    database
-        .raw(&insert(here))
-        .unwrap_or_else(|error| panic!("{error}: {}", insert(here)));
-}
-
+/// Each key is tried with two inserts that differ only in what they refer to:
+/// the one that refers elsewhere is refused as a foreign key, and breaks that
+/// key and no other; the one that refers here is accepted. The refused one
+/// comes first, so that it cannot be refused for colliding with the accepted
+/// one.
 #[test]
 fn a_row_of_one_tenant_cannot_reference_a_row_of_another() {
     let stage = Stage::new();
@@ -508,115 +645,42 @@ fn a_row_of_one_tenant_cannot_reference_a_row_of_another() {
     };
     let (bread, other_bread) = (entry_of(&north), entry_of(&south));
     let (publication, other_publication) = (publication_of(&north), publication_of(&south));
-    // Entries of the north that no publication has as an input yet.
     let owner = stage.owner(&north);
-    let rolls = stage.article(&owner, "rolls", "Rolls").entry.id.to_string();
-    let cake = stage.article(&owner, "cake", "Cake").entry.id.to_string();
-    let member = stage.principal("A member").to_string();
-    let newcomer = stage.principal("A newcomer").to_string();
-    let tenant = north.tenant.id.to_string();
-    let (site, other_site) = (north.site.id.to_string(), south.site.id.to_string());
-    let (registry, data) = (&stage.world.registry, &stage.world.tenant_data);
+    let rows = Rows {
+        tenant: north.tenant.id.to_string(),
+        site: north.site.id.to_string(),
+        other_site: south.site.id.to_string(),
+        bread,
+        other_bread,
+        publication,
+        other_publication,
+        rolls: stage.article(&owner, "rolls", "Rolls").entry.id.to_string(),
+        cake: stage.article(&owner, "cake", "Cake").entry.id.to_string(),
+        member: stage.principal("A member").to_string(),
+        newcomer: stage.principal("A newcomer").to_string(),
+    };
 
-    // A key that carries the tenant: the reference crosses to the other
-    // tenant's row, which exists.
-    refers_only_here(
-        registry,
-        &|site| {
-            format!(
-                "INSERT INTO hostnames (hostname, tenant_id, site_id, created_at_ms) \
-                 VALUES ('more.north.example', '{tenant}', '{site}', 0)"
-            )
-        },
-        &other_site,
-        &site,
-    );
-    refers_only_here(
-        data,
-        &|entry| {
-            format!(
-                "INSERT INTO revisions (tenant_id, entry_id, number, schema_version, fields, \
-                 author_id, created_at_ms) VALUES ('{tenant}', '{entry}', 2, 1, '{{}}', 'x', 0)"
-            )
-        },
-        &other_bread,
-        &bread,
-    );
-    refers_only_here(
-        data,
-        &|publication| {
-            format!(
-                "INSERT INTO publication_inputs (tenant_id, publication_id, entry_id, revision, \
-                 schema, slug) VALUES ('{tenant}', '{publication}', '{rolls}', 1, 'article', \
-                 'rolls')"
-            )
-        },
-        &other_publication,
-        &publication,
-    );
-    refers_only_here(
-        data,
-        &|entry| {
-            format!(
-                "INSERT INTO publication_inputs (tenant_id, publication_id, entry_id, revision, \
-                 schema, slug) VALUES ('{tenant}', '{publication}', '{entry}', 1, 'article', \
-                 'other')"
-            )
-        },
-        &other_bread,
-        &cake,
-    );
-    refers_only_here(
-        data,
-        &|publication| {
-            format!(
-                "INSERT INTO releases (tenant_id, id, site_id, publication_id, manifest_sha256, \
-                 manifest_bytes, documents, created_at_ms) VALUES ('{tenant}', 'rel_x', \
-                 '{site}', '{publication}', 'x', 1, 1, 0)"
-            )
-        },
-        &other_publication,
-        &publication,
-    );
-
-    // A key of one column refers to a row by its identifier alone, so there
-    // is no second column that could name another tenant: a site belongs to
-    // the tenant that it names, and a membership is what makes a principal a
-    // member of a tenant, because a principal belongs to none. What can be
-    // wrong is a row that is not there.
-    refers_only_here(
-        registry,
-        &|tenant| {
-            format!(
-                "INSERT INTO sites (tenant_id, id, slug, name, created_at_ms) \
-                 VALUES ('{tenant}', 'sit_x', 'second', 'Second', 0)"
-            )
-        },
-        "ten_nobody",
-        &tenant,
-    );
-    refers_only_here(
-        registry,
-        &|tenant| {
-            format!(
-                "INSERT INTO memberships (tenant_id, principal_id, role, created_at_ms) \
-                 VALUES ('{tenant}', '{member}', 'viewer', 0)"
-            )
-        },
-        "ten_nobody",
-        &tenant,
-    );
-    refers_only_here(
-        registry,
-        &|principal| {
-            format!(
-                "INSERT INTO memberships (tenant_id, principal_id, role, created_at_ms) \
-                 VALUES ('{tenant}', '{principal}', 'viewer', 0)"
-            )
-        },
-        "pri_nobody",
-        &newcomer,
-    );
+    for (database, listed) in [
+        (&stage.world.registry, &REGISTRY_KEYS),
+        (&stage.world.tenant_data, &TENANT_DATA_KEYS),
+    ] {
+        for key in listed {
+            let refused = (key.insert)(&rows, (key.elsewhere)(&rows));
+            let error = database
+                .raw(&refused)
+                .expect_err(&format!("{}: accepted: {refused}", key.written));
+            assert!(
+                error.to_string().contains("FOREIGN KEY constraint failed"),
+                "{}: {error}: {refused}",
+                key.written
+            );
+            assert_eq!(broken_by(database, &refused), [key.written], "{refused}");
+            let accepted = (key.insert)(&rows, (key.here)(&rows));
+            database
+                .raw(&accepted)
+                .unwrap_or_else(|error| panic!("{}: {error}: {accepted}", key.written));
+        }
+    }
 }
 
 // ------------------------------------------------- one tenant, whatever else is stored
