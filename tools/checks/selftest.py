@@ -826,11 +826,18 @@ class Placement(Planted):
 
     def test_a_module_of_tests_inside_product_code_is_refused(self) -> None:
         self.write({"crates/core/src/slug.rs": "#[cfg(test)]\nmod tests {\n    #[test]\n    fn it_parses() {}\n}\n"})
-        self.reports("crates/core/src/slug.rs:1: `test` stands here", "crates/core/src/slug.rs:3: `test` stands here")
+        self.reports(
+            "crates/core/src/slug.rs:1: `test` stands here",
+            "crates/core/src/slug.rs:3: `test` stands here",
+            "crates/core/src/slug.rs:1: a word that begins with `cfg` stands here",
+        )
 
     def test_code_that_exists_for_tests_only_is_refused(self) -> None:
         self.write({"crates/core/src/slug.rs": "#[cfg(test)]\npub fn helper() {}\n\n#[cfg(test)]\nmod tests;\n"})
-        self.reports("crates/core/src/slug.rs:1: `test` stands here")
+        self.reports(
+            "crates/core/src/slug.rs:1: `test` stands here",
+            "crates/core/src/slug.rs:1: a word that begins with `cfg` stands here",
+        )
 
     def test_code_of_the_product_does_not_ask_whether_it_is_under_test(self) -> None:
         # Each with the line on which the word stands. rustc 1.101.0 takes
@@ -878,17 +885,19 @@ class Placement(Planted):
         ):
             with self.subTest(written=written):
                 self.write({"crates/core/src/planted.rs": written + "\n"})
-                self.reports(f"crates/core/src/planted.rs:{line}: `test` stands here")
+                # The rule about `cfg` is left aside, so that what is seen is
+                # that the word `test` alone is enough.
+                found = placement.problems(self.root, condition_word=())
+                Planted.reports(self, found, f"crates/core/src/planted.rs:{line}: `test` stands here")
 
     def test_what_is_not_the_word_is_left_alone(self) -> None:
         self.write(
             {
                 "crates/core/src/planted.rs": (
-                    '#[cfg(feature = "test")]\npub const A: &str = "#[cfg(test)] test";\n'
+                    '#[serde(rename = "test")]\npub const A: &str = "#[cfg(test)] test";\n'
                     'pub const B: &str = r#"cfg!(test)"#;\n'
                     "// cfg!(test)\n/* #[test] /* test */ test */\n/// A test.\n"
                     "pub fn test_support(tests: u8, attest: u8) -> u8 {\n    tests + attest\n}\n"
-                    "#[cfg_attr(all(), allow(unused))]\npub fn c() {}\n"
                     "#[cfg(test)]\nmod fixtures;\n"
                     "#[cfg(test)]\npub(in crate::slug) mod more_fixtures;\n"
                 ),
@@ -900,6 +909,125 @@ class Placement(Planted):
             }
         )
         self.reports()
+
+    # ------------------------------------------ the same code in every build
+
+    def test_code_of_the_product_is_compiled_on_no_condition(self) -> None:
+        # Each with the line on which the word stands. rustc 1.101.0 takes
+        # every one of them.
+        for written, line in (
+            ("#[cfg(debug_assertions)]\npub fn helper() {}", 1),
+            ("#[cfg(not(debug_assertions))]\nmod fixtures;", 1),
+            ('#[cfg(feature = "fake")]\npub fn helper() {}', 1),
+            ('#[cfg(target_arch = "wasm32")]\nmod wasm;', 1),
+            ("#![cfg(unix)]", 1),
+            ("#[r#cfg(unix)]\npub fn helper() {}", 1),
+            ("#[cfg_attr(debug_assertions, derive(Debug))]\npub struct S;", 1),
+            ("#[cfg_attr(all(), allow(unused))]\npub fn c() {}", 1),
+            ("fn f() -> bool { cfg!(debug_assertions) }", 1),
+            ('fn f() -> bool { ::core::cfg!(target_os = "linux") }', 1),
+            ("fn f() {}\ncfg_select! {\n    unix => {}\n    _ => {}\n}", 2),
+            ("use core::cfg as only;", 1),
+        ):
+            with self.subTest(written=written):
+                self.write({"crates/core/src/planted.rs": written + "\n"})
+                # `debug_assertions` is also a word that begins with
+                # `debug_assert`.
+                also = (
+                    [f"crates/core/src/planted.rs:{line}: a word that begins with `debug_assert` stands here"]
+                    if "debug_assert" in written
+                    else []
+                )
+                self.reports(f"crates/core/src/planted.rs:{line}: a word that begins with `cfg` stands here", *also)
+
+    def test_code_of_the_product_asserts_in_every_build_or_not_at_all(self) -> None:
+        for written in (
+            "fn f(a: u8) { debug_assert!(a > 0); }",
+            "fn f(a: u8) { debug_assert_eq!(a, 1); }",
+            "fn f(a: u8) { debug_assert_ne!(a, 1); }",
+            "fn f(a: u8) { ::core::debug_assert!(a > 0); }",
+            "use core::debug_assert as check;",
+        ):
+            with self.subTest(written=written):
+                self.write({"crates/core/src/planted.rs": written + "\n"})
+                self.reports("crates/core/src/planted.rs:1: a word that begins with `debug_assert` stands here")
+
+    def test_what_is_the_same_in_every_build_is_left_alone(self) -> None:
+        self.write(
+            {
+                "crates/core/src/planted.rs": (
+                    'pub const A: &str = "cfg!(unix) debug_assert!(false)";\n'
+                    "// cfg!(unix)\n/* debug_assert!(false) */\n/// cfg\n"
+                    "pub fn config(my_cfg: u8, not_a_debug_assert: u8) {\n"
+                    "    assert!(my_cfg > 0);\n    assert_eq!(not_a_debug_assert, 0);\n}\n"
+                    "pub fn lifetime<'cfg>(a: &'cfg str) -> &'cfg str { a }\n"
+                    "#[cfg(test)]\nmod fixtures;\n"
+                ),
+                "crates/core/src/slug/tests.rs": (
+                    "#[cfg(debug_assertions)]\nfn only() { debug_assert!(cfg!(unix)) }\n"
+                ),
+                # Features of crates that are not of this tree.
+                "Cargo.toml": (
+                    '[workspace]\nmembers = ["crates/*"]\n\n[workspace.dependencies]\n'
+                    'serde = { version = "1", features = ["derive"] }\nserde_json = "1"\n'
+                ),
+                "crates/more/Cargo.toml": (
+                    '[package]\nname = "more"\n\n[dependencies]\n'
+                    'serde = { workspace = true, features = ["rc"] }\n'
+                    'serde_json = { workspace = true, features = ["raw_value"] }\n'
+                    'worker = { version = "0.10.0", features = ["d1"] }\n'
+                    "core = { workspace = true }\n"
+                ),
+                # The test kit is no part of the product.
+                "crates/testkit/Cargo.toml": '[package]\nname = "testkit"\n\n[features]\ncompile-fail = []\n',
+            }
+        )
+        self.reports()
+
+    def test_a_crate_of_the_product_declares_no_feature(self) -> None:
+        for name in ("crates/more/Cargo.toml", "workers/studio/Cargo.toml"):
+            with self.subTest(name=name):
+                self.write({name: '[package]\nname = "more"\n\n[features]\nfake = []\n'})
+                self.reports(f"{name}: has [features]")
+                self.remove(name)
+
+    def test_no_crate_of_the_tree_is_given_features(self) -> None:
+        manifest = "crates/more/Cargo.toml"
+        head = '[package]\nname = "more"\n\n'
+        given = 'features = ["fake"]'
+        for table, written in (
+            # By a path, wherever it leads.
+            ("dependencies", f'[dependencies]\nthing = {{ path = "../thing", {given} }}\n'),
+            # By the name of a crate of the tree.
+            ("dev-dependencies", f'[dev-dependencies]\ncore = {{ version = "1", {given} }}\n'),
+            ("build-dependencies", f'[build-dependencies]\nother = {{ package = "core", {given} }}\n'),
+            ("dependencies", f'[dependencies.core]\nworkspace = true\n{given}\n'),
+            ("target.cfg(unix).dependencies", f'[target."cfg(unix)".dependencies]\ncore = {{ {given} }}\n'),
+        ):
+            with self.subTest(written=written):
+                self.write({manifest: head + written})
+                self.reports(f"{manifest}: [{table}] gives features to ")
+        self.remove(manifest)
+
+    def test_a_feature_is_not_given_through_the_workspace(self) -> None:
+        # Where the workspace says it, and where a crate adds to what the
+        # workspace says of a crate that it lists under another name.
+        self.write(
+            {
+                "Cargo.toml": (
+                    '[workspace]\nmembers = ["crates/*"]\n\n[workspace.dependencies]\n'
+                    'short = { path = "crates/core" }\nthing = { path = "crates/thing", features = ["fake"] }\n'
+                ),
+                "crates/testkit/Cargo.toml": (
+                    '[package]\nname = "testkit"\n\n[dev-dependencies]\n'
+                    'short = { workspace = true, features = ["fake"] }\n'
+                ),
+            }
+        )
+        self.reports(
+            "Cargo.toml: [workspace.dependencies] gives features to thing",
+            "crates/testkit/Cargo.toml: [dev-dependencies] gives features to short",
+        )
 
     # ------------------------------------------------- where a macro is defined
 
@@ -964,7 +1092,14 @@ class Placement(Planted):
                 last = len(written.split("\n"))
                 # A `cfg` that names `test` beside something else is also not
                 # the one form in which the word may stand.
-                also = ["crates/core/src/planted.rs:1: `test` stands here"] if "any(" in written else []
+                also = (
+                    [
+                        "crates/core/src/planted.rs:1: `test` stands here",
+                        "crates/core/src/planted.rs:1: a word that begins with `cfg` stands here",
+                    ]
+                    if "any(" in written
+                    else []
+                )
                 self.reports(f"crates/core/src/planted.rs:{last}: `mod tests` without `#[cfg(test)]` over it", *also)
 
     def test_who_sees_a_module_of_tests_does_not_matter(self) -> None:
@@ -993,7 +1128,9 @@ class Placement(Planted):
 
     def brought_in(self, text: str, name: str = "crates/core/src/planted.rs") -> list[str]:
         self.write({name: text + "\n"})
-        return placement.problems(self.root)
+        # Some forms are handed over by a `cfg_attr`: the rule about `cfg` is
+        # left aside, so that the way of bringing in code is what is seen.
+        return placement.problems(self.root, condition_word=())
 
     def test_every_way_of_writing_a_path_attribute_is_found(self) -> None:
         # Each of these was compiled by rustc 1.101.0, which took the other file.
@@ -1868,6 +2005,14 @@ class Alternatives(Planted):
         run = lambda forms: placement.problems(self.root, text_forms=forms)
         self.each(placement.BRINGS_IN_TEXT, run, "crates/core/src/planted.rs")
 
+    def test_the_word_that_compiles_on_a_condition(self) -> None:
+        run = lambda forms: placement.problems(self.root, condition_word=forms)
+        self.each(placement.CONDITION_WORD, run, "crates/core/src/planted.rs")
+
+    def test_the_assertion_that_one_build_leaves_out(self) -> None:
+        run = lambda forms: placement.problems(self.root, debug_assertion=forms)
+        self.each(placement.DEBUG_ASSERTION, run, "crates/core/src/planted.rs")
+
     def test_ways_of_defining_a_macro(self) -> None:
         run = lambda forms: placement.problems(self.root, macro_forms=forms)
         self.each(placement.DEFINES_MACRO, run, "crates/core/src/planted.rs")
@@ -1902,6 +2047,8 @@ class Alternatives(Planted):
                 len(content.FORBIDDEN_NAMES),
                 [(what, len(forms)) for what, forms in content.PATTERNS],
                 len(placement.TEST_WORD),
+                len(placement.CONDITION_WORD),
+                len(placement.DEBUG_ASSERTION),
                 len(placement.DEFINES_MACRO),
                 [len(refused.forms) for refused in placement.BRINGS_IN_CODE],
                 len(placement.BRINGS_IN_TEXT),
@@ -1919,6 +2066,8 @@ class Alternatives(Planted):
                     ("a private key", 1),
                     ("something shaped like a token", 11),
                 ],
+                1,
+                1,
                 1,
                 2,
                 [3, 2],
