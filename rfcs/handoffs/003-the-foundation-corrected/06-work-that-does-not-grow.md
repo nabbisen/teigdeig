@@ -30,10 +30,13 @@ written.
 - One test that measures every statement of the catalogue.
 - The page *Publication*: the note about the two statements; the pages
   that list the migrations.
-- **Follow-up of unit 003-05**, in `tools/checks`, its cases, and the
+- **Two follow-ups of unit 003-05**, steps A and B. They come first,
+  each in a commit of its own. A: `tools/checks`, its cases, and the
   rows of the pages *Testing* and *Development* that describe the
-  checks: the step before step 1. It comes first, in a commit of its
-  own.
+  checks. B: `crates/api/src/sign_in.rs`, `handlers.rs` and `view.rs`;
+  the rules of `proofs` for the two names that move, with their
+  cases; the row of the sign-in on the page *Security*, and the rows
+  `proofs` of *Testing* and *Development*.
 
 ## What does not change
 
@@ -42,9 +45,9 @@ SQL port.
 
 ## Steps
 
-**First, the follow-up of unit 003-05.**
+**First, the follow-ups of unit 003-05.**
 
-0. **Code of the product is compiled on no condition** (RFC 003, part
+A. **Code of the product is compiled on no condition** (RFC 003, part
    B, rule 2, as the review of unit 003-05 widened it). The word
    `test` has its one place already. Three more ways let code of the
    product differ between the build that is tested and the build that
@@ -61,6 +64,19 @@ SQL port.
    stays: the test kit is no part of the product. Cases for each
    form, and for what must pass; the pages say the rule as one
    sentence.
+
+B. **The handlers see no ports** (RFC 003, part A, rule 6). Today the
+   handlers read the ports and the principal from the caller and pass
+   both to `open_session` and to `tenants_of`. So that file could
+   still open a session on the caller's ports for another principal —
+   the one that an address names, for one. `Caller` gets two
+   functions in `sign_in.rs`: one opens a tenant's session for the
+   caller, one lists the caller's tenants. `Caller::ports` goes; the
+   handlers ask the caller and hold no ports. The rules of `proofs`
+   move in the same commit: all four names — `open_operator`,
+   `find_principal`, `open_session`, `tenants_of` — are named in the
+   file of the sign-in, each once, and nowhere else in the product.
+   `access.rs` does not change, and no answer of the interface does.
 
 **Then the unit itself.**
 
@@ -94,9 +110,15 @@ SQL port.
 3. The `release` check holds: the released migrations are unchanged.
 4. The contracts of the ports hold on the stand-in and in the local
    runtime with the new migrations. All eight gates hold.
-5. Each form of step 0 fails the `policy` gate; what must pass,
+5. Each form of step A fails the `policy` gate; what must pass,
    passes; and the three scripts of unit 003-02 find nothing unnoticed
-   in what step 0 added.
+   in what steps A and B changed of the checks.
+6. After step B no function of the handlers names ports, a session
+   opened in the handlers for a principal of one's choice does not
+   compile — plant it, and hand in the compiler's words — and each of
+   the four names fails the `policy` gate outside the file of the
+   sign-in, and a second time inside it. The 185 end-to-end checks
+   hold unchanged.
 
 ## Evidence to hand in
 

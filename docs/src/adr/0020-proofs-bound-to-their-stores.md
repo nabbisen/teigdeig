@@ -7,14 +7,12 @@ Decided with
 which the owner accepted on 2026-12-31. It changes
 [0010](0010-authorization.md) and
 [0013](0013-crates-and-their-direction.md) in how a proof of access and a
-port are kept shut. **It is built, and the unit that built the
-sessions is still in review.** Rule 2 was built by unit 003-04: the
-stores come out of the ports sealed, and no key exists. Rules 3 to 5
-were built by unit 003-05: a session, a tenant's or the operator's,
-carries its ports. Two things of that unit are open: the configuration
-of the interface still holds the operator, which nothing reads there;
-and the value that says whom a request acts for does not carry its
-ports yet (rule 7).
+port are kept shut. **It is built.** Rule 2 was built by unit 003-04:
+the stores come out of the ports sealed, and no key exists. Rules 3 to
+5 were built by unit 003-05: a session, a tenant's or the operator's,
+carries its ports, and so does the value that says whom a request acts
+for. One part of rule 7 is a step of unit 003-06: the handlers still
+read the ports from that value.
 
 ## Context
 
@@ -68,8 +66,10 @@ gate would have turned red.
    Worker may name, and that every crate takes the lints. The sign-in is
    held by the compiler too, inside its crate: what says whom a request
    acts for is a value that only the file of the sign-in makes, and it
-   carries the ports that were asked, so that the handlers take it and
-   no ports beside it. (Added by the review of unit 003-05.)
+   carries the ports that were asked. The handlers take it and no
+   ports beside it, and ask it for a tenant's session: they see no
+   ports, and cannot ask for the session of anybody but the caller.
+   (Added by the review of unit 003-05.)
 8. **Each thing that the compiler holds has an example that must not
    compile**, checked for the error that refuses it.
 

@@ -189,11 +189,17 @@ proof of access opens the stores that it was read from, and no others.**
    value — the principal, and the operator's session if there is one —
    whose fields are private to the file of the sign-in and which holds
    the ports that the sign-in asked. The handlers take that value and
-   no ports beside it: they open a tenant's session, and list a
-   principal's tenants, for the principal that it names, on the ports
-   that it holds. So inside `teigdeig-api` too, nothing is left that
-   could be paired wrongly, and no other file of that crate can say
-   whom a request acts for. (Added by the review of unit 003-05. The
+   no ports beside it, and the value is what opens a tenant's session
+   and lists a principal's tenants: for the principal that it names,
+   on the ports that it holds. The handlers see no ports at all, and
+   cannot ask for the session of anybody but the caller — of a
+   principal that an address names, for one. So inside `teigdeig-api`
+   too, nothing is left that could be paired wrongly, and no other
+   file of that crate can say whom a request acts for. (Unit 003-05
+   built this but for its last part: the handlers still read the
+   ports and the principal from the value and pass both on. The
+   development team saw what that leaves open. The last part is a
+   step of unit 003-06.) (Added by the review of unit 003-05. The
    development team found that every file of the crate could write
    the fields; the review found that the handlers were passed the
    ports beside the value. The type is not visible outside its crate,
@@ -220,7 +226,7 @@ are trusted, and what holds each:
 | Place | Why it is trusted | What holds it |
 |---|---|---|
 | `teigdeig-app` | It is where a use case is written, and where a seal is opened | Review; the test that walks every operation with every role; the `policy` check that holds the digest of the module of rule 4, so that any change to it changes the check too |
-| The sign-in of `teigdeig-api` | It says whom a request acts for. Whoever can name a principal can open that principal's session, and the identifier of a principal is no secret | Review; the compiler, inside the crate: only the file of the sign-in makes the value that says whom a request acts for (rule 6); the `policy` check that `open_operator` and the finding of a principal are named in the file of the sign-in and nowhere else, and that `open_session` and the tenants of a principal are each named once in the file of the handlers |
+| The sign-in of `teigdeig-api` | It says whom a request acts for. Whoever can name a principal can open that principal's session, and the identifier of a principal is no secret | Review; the compiler, inside the crate: only the file of the sign-in makes the value that says whom a request acts for (rule 6); the `policy` check that `open_operator`, the finding of a principal, `open_session` and the tenants of a principal are each named once in the file of the sign-in, and nowhere else (until the step of unit 003-06, the last two are each named once in the file of the handlers) |
 | What implements a store or the ports | It owns the stores: the adapters, the studio Worker's `Platform`, the stand-ins of the test kit, and the examples that must not compile | Review; the `policy` check that `Ports`, the SQL port and the bucket port are implemented in the files that are listed, and nowhere else |
 | The entry of a Worker | It owns the bindings of the platform | Review; the configuration, which binds nothing else; rules 3 and 4 of part B |
 | The lints of the workspace | `unsafe` would undo all of the above | The `policy` check that the workspace forbids it and that every crate takes the lints of the workspace |
